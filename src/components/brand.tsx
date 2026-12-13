@@ -31,9 +31,35 @@ const HERO_IMG: Partial<Record<string, [string, string]>> = {
   smallbiz: ['./river.jpg', '50% 55%'],
 };
 const HERO_FACTS = ['3,852 Chicago buildings', 'City records, 2014 to 2023', 'ComEd and Peoples Gas rebates', 'Paid only from verified savings'];
+// Each page's card sums up that page's own content.
+const HERO_CARD: Record<string, [string, string[]]> = {
+  'About Civic Energy': ['Civic in short', ['Chicago-based, founder-funded', 'City data turned into a ranked plan', 'A licensed contractor for each fix', 'Paid only when savings show up']],
+  'Agreements': ['How signing works', ['Fill in the details online', 'Sign as owner or contractor', 'Civic countersigns after review', 'Templates: have a lawyer review']],
+  'Careers': ['First roles, when we hire', ['Building energy engineering', 'Contractor partnerships', 'Product', 'Chicago team']],
+  'Chicago Building Intelligence Report': ['Inside the report', ['Every benchmarked building', 'By type, neighborhood and year', 'Computed from City records', 'Runs in your browser']],
+  'Data sources': ['Where the numbers come from', ['City benchmarking, 2014 to 2023', 'Your bills and utility data', 'Cook County Assessor records', 'City building permits']],
+  'Free tool · Chicago benchmarking checklist': ['The checklist', ["Steps from the City's guidance", 'Report by June 1 each year', 'Progress saved in this browser', 'No account needed']],
+  'Free tool · Retrofit ROI calculator': ['You enter', ['Yearly energy spend', 'Expected savings', 'Project cost', 'Payback, ROI and NPV out']],
+  'Free tools': ['Free with public data', ['Building explorer and map', 'Compare up to 4 buildings', 'Retrofit ROI calculator', 'Benchmarking checklist']],
+  'How it works': ['Four steps, one partner', ['Diagnose the waste', 'Plan by payback, rebates stacked', 'Fix with a licensed contractor', 'Verify on the bill']],
+  'Library': ['In the library', ['Benchmarking guides', 'ComEd and Peoples Gas rebates', 'C-PACE financing', 'Practical fixes']],
+  'Methodology': ['How a number is made', ['Energy reported to the City', 'Priced at ComEd and Peoples Gas rates', 'Compared with similar buildings', 'Your bills replace estimates']],
+  'Pricing': ['Plans for owners', ['Full insights: free', 'Reviewed report: $99', 'Plan and baseline: $1,500 to $5,000', 'Shared savings: 20 to 30%']],
+  'Resources': ['Open, no email form', ['Chicago Building Intelligence Report', 'Methods in full', 'Free tools', 'Guides and insights']],
+  'Small business & home': ['Four numbers, a free estimate', ['For buildings under 50,000 sq ft', 'Shops, restaurants, homes, two-flats', 'Free ComEd and Peoples Gas help', 'A plan to keep the savings']],
+  'Solutions': ['Built for', ['Energy consultants', 'ESCOs and retrofit firms', 'Owners and property managers', 'Real estate investors']],
+  'Upgrades': ['Six building systems', ['Quick tune-ups to capital projects', 'Savings with the source cited', 'Buildings showing the signs', 'Rebates for each fix']],
+  'Why Civic': ['What Civic adds', ['A short list worth fixing', 'A number an owner trusts', 'A project that gets done', 'Savings verified on the bill']],
+  'For energy consultants': ['For consultants', ['Ranked, sourced prospect lists', 'Client-ready building profiles', 'A pipeline to work them', 'CSV export']],
+  'For ESCOs and retrofit providers': ['For retrofit firms', ['Buildings ranked by opportunity', 'Scenarios with your own costs', 'Payback, NPV and sensitivity', 'Ready for the first call']],
+  'For building owners': ['For owners', ['Full insights, free', '$99 reviewed report', 'Shared savings, no upfront', 'Paid only from verified savings']],
+  'For property managers': ['For managers', ['Portfolio KPIs', 'Compliance from the City record', 'Alerts when performance moves', 'A report for each owner']],
+  'For real estate investors': ['Before you bid', ['Energy cost per sq ft', 'Trend and peers', 'Emissions', 'Data gaps called out']],
+};
 
 export function PageHero({ eyebrow, title, lead, children, art, facts }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; art?: ArtKind; facts?: string[] }) {
   const [img, pos] = HERO_IMG[art || ''] || ['./hero-park.jpg', '50% 70%'];
+  const card: [string, string[]] = facts ? ['Built on City data', facts] : HERO_CARD[eyebrow] || ['Built on City data', HERO_FACTS];
   const [a, ...rest] = eyebrow.split(/\s*·\s*/);
   const b = rest.join(' · ') || 'Chicago';
   return (
@@ -51,9 +77,9 @@ export function PageHero({ eyebrow, title, lead, children, art, facts }: { eyebr
           <motion.img src={img} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: pos }} initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }} />
           <div className="relative h-full grid place-items-center p-6 md:p-10">
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }} className="w-full max-w-[320px] rounded-[28px] p-5 border-[1.5px] border-white/80 backdrop-blur-2xl backdrop-saturate-150" style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.9), rgba(255,255,255,0.66))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 24px 60px rgba(8,46,41,0.25)' }}>
-              <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-primary/50">Built on City data</p>
+              <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-primary/50">{card[0]}</p>
               <ul className="mt-4 space-y-2.5">
-                {(facts || HERO_FACTS).map((t) => (
+                {card[1].map((t) => (
                   <li key={t} className="flex items-center gap-2.5 text-sm"><span className="w-5 h-5 rounded-full grid place-items-center shrink-0" style={{ background: SAGE }}><svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>{t}</li>
                 ))}
               </ul>
