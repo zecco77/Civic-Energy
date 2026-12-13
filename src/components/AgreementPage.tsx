@@ -1,4 +1,5 @@
 import { PageHero } from './brand';
+import { isPermissionError, offlineRef } from '../lib/backend';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Check, FileText, Handshake, AlertTriangle } from '../icons';
@@ -140,7 +141,13 @@ Civic Energy signature: _______________   Date: __________ (countersigned after 
       setSigned({ id, at });
       setMail([`${kind}: signed by ${signer} (${signerTitle}) for ${party}`, tab === 'owner' ? `Property: ${property}` : '', `Signed electronically: ${at.slice(0, 16).replace('T', ' ')} UTC`, `Reference: ${id.slice(0, 8).toUpperCase()}`, '', 'Please review and countersign.'].filter(Boolean).join('\n'));
     } catch (err: any) {
-      setSignError(err?.message || 'Could not save the signature. Please try again.');
+      if (isPermissionError(err)) {
+        // Could not save to the account: keep the signature and send it to Civic by email instead.
+        const at = new Date().toISOString(), id = offlineRef();
+        const kind = tab === 'owner' ? 'Shared-savings agreement' : 'Contractor partner agreement';
+        setSigned({ id, at });
+        setMail([`${kind}: signed by ${signer} (${signerTitle}) for ${party}`, tab === 'owner' ? `Property: ${property}` : '', `Signed electronically: ${at.slice(0, 16).replace('T', ' ')} UTC`, `Reference: ${id}`, '', text].filter(Boolean).join('\n'));
+      } else setSignError(err?.message || 'Could not save the signature. Please try again.');
     } finally { setSigning(false); }
   };
   const canSign = !!party.trim() && !!signer.trim() && authorised && (tab === 'contractor' || !!property.trim());

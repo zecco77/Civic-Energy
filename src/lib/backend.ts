@@ -430,3 +430,8 @@ export async function teamDelete(teamId: string, kind: TeamKind, id: string) {
 export async function teamLog(teamId: string, action: string) {
   try { await teamAdd(teamId, 'audit', { action, status: 'logged' }); } catch { /* the log never blocks the action */ }
 }
+
+/** True when the database refused a write (for example rules not yet deployed on own hosting). */
+export const isPermissionError = (err: any) => /permission|insufficient/i.test(String(err?.code || err?.message || err));
+/** A reference for an order or signature that could not be saved, so it can still go out by email. */
+export const offlineRef = () => 'WEB' + Date.now().toString(36).toUpperCase();

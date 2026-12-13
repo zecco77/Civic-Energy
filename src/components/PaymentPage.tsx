@@ -4,7 +4,7 @@ import { ArrowLeft, Check } from '../icons';
 import { Stamp } from '../icons';
 import { Logo } from './Logo';
 import { QuoteRequest } from './QuoteRequest';
-import { onSession, getProfile, addRecord, Session } from '../lib/backend';
+import { onSession, getProfile, addRecord, Session, isPermissionError, offlineRef } from '../lib/backend';
 import { BrandSelect } from './Select';
 
 /*
@@ -73,7 +73,12 @@ export function PaymentPage() {
       if (REPORT_PAYMENT_LINK) window.open(REPORT_PAYMENT_LINK, '_blank', 'noopener');
       setMail(orderText(id.slice(0, 8).toUpperCase()));
     } catch (err: any) {
-      setError(err?.message || 'Could not save the order. Please try again.');
+      if (isPermissionError(err)) {
+        // The order could not be saved to the account: send it by email instead, so the customer is never blocked.
+        const ref = offlineRef();
+        setDone({ id: ref, status: 'Sent to Civic by email' });
+        setMail(orderText(ref));
+      } else setError(err?.message || 'Could not save the order. Please try again.');
     } finally { setBusy(false); }
   };
 
@@ -123,7 +128,7 @@ export function PaymentPage() {
             ) : done ? (
               <div>
                 <p className="font-geist-mono text-[11px] uppercase tracking-[0.2em] text-primary/50">Order {done.id.slice(0, 8).toUpperCase()}</p>
-                <p className="font-geist text-2xl mt-3">Order saved</p>
+                <p className="font-geist text-2xl mt-3">{done.id.startsWith('WEB') ? 'Order ready to send' : 'Order saved'}</p>
                 <p className="text-sm text-primary/65 mt-2">{REPORT_PAYMENT_LINK ? 'Finish paying in the tab that opened. Civic sends the report once payment is confirmed.' : 'Send the order email so Civic can invoice you. The report follows once the invoice is paid.'}</p>
                 <p className="text-sm mt-4">Status: <span className="font-medium">{done.status}</span></p>
                 <div className="flex flex-wrap gap-2 mt-6">
