@@ -42,7 +42,7 @@ export function Footer() {
 
         <div className="relative overflow-hidden border-y border-primary/10 aspect-[5/2] md:aspect-[5/2]">
           <motion.img src="./footer-sky.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" initial={still ? false : { scale: 1.1 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ duration: 2.4, ease: [0.2, 0.8, 0.2, 1] }} />
-          <motion.svg viewBox="0 0 1000 300" className="absolute inset-x-[4%] bottom-[6%] w-[92%]" preserveAspectRatio="xMidYMax meet" aria-label="Civic" initial={still ? false : { opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10%' }} transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}>
+          <motion.svg viewBox="0 0 1000 300" className="absolute inset-x-[4%] bottom-[6%] w-[92%]" preserveAspectRatio="xMidYMax meet" aria-label="Civic" initial={still ? false : { y: 30 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}>
             <text x="500" y="285" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fontSize="370" fontWeight="600" fill="#fff" fillOpacity="0.93" className="font-geist" style={{ letterSpacing: '-0.04em' }}>CIVIC</text>
           </motion.svg>
         </div>

@@ -57,8 +57,8 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
     <div className="min-h-screen flex flex-col bg-bg text-primary relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-3xl" />
+        <img src="./search-park.jpg" alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_100%] animate-[lake-zoom_40s_ease-in-out_infinite_alternate]" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(246,245,236,0.95) 0%, rgba(246,245,236,0.88) 55%, rgba(246,245,236,0.55) 78%, rgba(246,245,236,0) 100%)' }} />
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center p-6 mt-16">
