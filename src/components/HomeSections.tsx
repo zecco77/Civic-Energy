@@ -198,9 +198,9 @@ function Workflow() {
         <Head a="From" b="Address to verified bill" title="For Chicago's owners, managers and condo boards." lead="Civic is the end-to-end partner for the people responsible for a building's energy bill, from a two-flat to a high-rise.">
           <div className="flex flex-wrap justify-center gap-3 mt-8"><Pill to="/signup">Start for free</Pill><Pill to="/search" light>Find a building</Pill></div>
         </Head>
-        <Photo src="./river.jpg" pos="50% 62%" className="border-t border-primary/10">
-          <div className="absolute inset-0" style={{ background: 'rgba(246,245,236,0.18)' }} />
-          <motion.div onViewportEnter={() => setSeen(true)} viewport={{ once: true, margin: '-20%' }} className="relative grid md:grid-cols-3 gap-4 md:gap-5 p-5 md:p-10 items-center">
+        <Photo src="./river.jpg" pos="50% 50%" className="border-t border-primary/10 md:aspect-square">
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(246,245,236,0) 45%, rgba(246,245,236,0.25))' }} />
+          <motion.div onViewportEnter={() => setSeen(true)} viewport={{ once: true, margin: '-20%' }} className="relative h-full grid md:grid-cols-3 gap-4 md:gap-5 p-5 md:p-10 items-end content-end">
             <Glass className="p-6">
               <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-primary/50">[ Your building ]</p>
               <p className="font-geist text-xl leading-snug mt-4">“Show me what my building wastes, and what to fix first.”</p>
