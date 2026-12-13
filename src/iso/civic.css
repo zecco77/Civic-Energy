@@ -1,0 +1,29 @@
+/* Civic Energy theme for the isometric figures: ink green line work on paper, one orange accent. */
+.iso[data-theme="civic"]{
+  --anatomy-page:#F6F5EC;--anatomy-card:#F6F5EC;--anatomy-text:#3d5a53;--anatomy-strong:#082E29;--anatomy-muted:#7f948d;
+  --anatomy-paper:#F6F5EC;--anatomy-face:#ffffff;--anatomy-top:#FFFFFC;
+  --anatomy-shade-0:#D9DED3;--anatomy-shade-1:#E3E7DD;--anatomy-shade-2:#ECEEE6;--anatomy-shade-3:#F4F5EF;
+  --anatomy-lit-top:#FFF7EE;--anatomy-lit-shade:#FBE9D6;
+  --anatomy-hi:#082E29;--anatomy-mid:#6F8B82;--anatomy-lo:#AFBEB6;--anatomy-faint:#D2DAD1;--anatomy-lit:#FF7500;
+  --anatomy-halo:#3E5A50;--anatomy-halo-opacity:.26;--anatomy-dot:#082E29;
+  --anatomy-red:#C9584A;--anatomy-green:#4F8A5B;--anatomy-blue:#3E6A8A;
+  --anatomy-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+.iso[data-theme="civic"] .iso-plate{border-radius:0;box-shadow:none;background:transparent;padding:0}
+/* seamless: no card, no corner text; the readout stays for screen readers through aria-valuetext */
+.iso[data-theme="civic"] .iso-plate-corners{display:none}
+.iso[data-theme="civic"] .iso-plate-corner{font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.iso[data-theme="civic"] .iso-plate-corner[data-corner="readout"]{text-transform:none;letter-spacing:.04em;color:#082E29}
+.iso[data-theme="civic"] .iso-stage{outline:none}
+.iso[data-theme="civic"] .iso-stage:focus-visible{box-shadow:0 0 0 2px rgba(255,117,0,.45);border-radius:12px}
+.iso[data-theme="civic"] .iso-legend{font-size:12px;margin-top:10px;color:#7f948d}
+.iso[data-theme="civic"] .iso-figure{margin:0}
+
+/* Stamp icons */
+.civic-stamp{display:inline-block;flex-shrink:0;vertical-align:middle;overflow:visible}
+.civic-icon{display:inline-block;flex-shrink:0;vertical-align:middle}
+.civic-stamp-lg{filter:drop-shadow(0 6px 10px rgba(8,46,41,.12))}
+.civic-stamp-lg .st-accent{transform-box:fill-box;transform-origin:50% 50%;animation:st-bob 2.8s ease-in-out infinite}
+.civic-stamp-lg:hover .st-accent{animation-duration:1.2s}
+@keyframes st-bob{0%,100%{transform:translate(0,0) rotate(0)}30%{transform:translate(0,-1.2px) rotate(-4deg)}65%{transform:translate(0,0.6px) rotate(3deg)}}
+@media (prefers-reduced-motion: reduce){.civic-stamp-lg .st-accent{animation:none}}

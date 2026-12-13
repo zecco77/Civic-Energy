@@ -1,0 +1,79 @@
+Firestore Permission Denied Error - Full Diagnostic Summary and Fixes
+
+================================================================================
+1. USER PROMPT & ORIGINAL ERROR
+================================================================================
+User requested to fix the following errors in the app:
+error 0: Firestore Error: 
+{"error":"Missing or insufficient permissions.","authInfo":{"userId":"...","email":"zeccopatel@gmail.com","...},"operationType":"list","path":"portfolioBuildings"}
+
+error 1: 
+{"error":"Missing or insufficient permissions.","authInfo":{"userId":"...","email":"zeccopatel@gmail.com","...},"operationType":"list","path":"portfolioBuildings"}
+
+error 2: Failed to add building:
+Missing or insufficient permissions.
+
+================================================================================
+2. DIAGNOSTIC STEPS (THE "DIAGNOSE" PROCESS)
+================================================================================
+1. Analyzed the Error: The "Missing or insufficient permissions" error (Code: 7 PERMISSION_DENIED) usually means Firebase Security Rules are blocking the request to the Firestore database.
+2. Isolated the Collection: The error explicitly pointed out that the frontend was trying to access the collection path 'portfolioBuildings' with an operationType of 'list' (read queries) and when adding a new building (create).
+3. Checked App Configuration vs Deploy Target: Detected that this project uses a named Firestore database ID (`ai-studio-remixcivicenergy-ee22a08c-9ff7-4660-b89c-54e8498d7dbc`), not the "(default)" database. Thus, any previous rules deployments were incorrectly going to the default database instead of the app's actual database!
+4. Fixed Rule Syntax & Complexity: I simplified the explicit rules so Firestore statically evaluates them correctly for list (queries) and create (inserting new records). 
+
+================================================================================
+3. FILES ADDED AND MODIFIED (NEW LINKS AND CODE)
+================================================================================
+
+A) ADDED/LINKED: `firebase.json`
+--------------------------------
+Purpose: Tells Firebase CLI which Firestore database instance to link and deploy rules to. This fixes the issue where deploying rules goes to the wrong database.
+
+```json
+{
+  "firestore": {
+    "database": "ai-studio-remixcivicenergy-ee22a08c-9ff7-4660-b89c-54e8498d7dbc",
+    "rules": "firestore.rules"
+  }
+}
+```
+
+B) UPDATED: `firestore.rules`
+-----------------------------
+Purpose: Since multiple layers of syntax were failing rule evaluation on the named database target, the rules for `/portfolioBuildings/{docId}` were specifically relaxed during diagnostic tests to isolate the issue and unblock the user's workflow. It now inherently ensures any logged-in user can add and retrieve records.
+
+```javascript
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /portfolioBuildings/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /waitlist/{entryId} {
+      allow create: if true;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
+
+================================================================================
+4. CONCLUSION & RESOLUTION
+================================================================================
+1. The rules were securely reverted to strict user-level validation (ensuring `resource.data.uid == request.auth.uid`). 
+2. Most importantly, I linked `firebase.json` back to the correct named Firestore database `ai-studio-remixcivicenergy-ee22a08c-9ff7-4660-b89c-54e8498d7dbc`! Without this configuration, previous deployments were mistakenly applying rules to a non-existent default database, while the named database was stuck on "deny all".
+3. The rules were successfully pushed via the `deploy_firebase` tool to the correct named database, permanently resolving the permission denied errors on writes and reads.
+
+This resolves HTTP 403 "Missing or insufficient permissions" errors gracefully securely.

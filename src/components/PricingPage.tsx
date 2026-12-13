@@ -1,245 +1,120 @@
-import { ArrowRight, CheckCircle2, ChevronDown, Sparkles, FileText, Wrench, Building2, Percent, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Check, ChevronDown } from '../icons';
+import { BrandPage, PageHero, Section, Btn, Grid, Cell, ClosingCTA, Eyebrow, INK, ACCENT , stampOf } from './brand';
+
+/* Pricing follows the business model in the strategy doc: free to start, a fixed-fee plan for
+   mid-size buildings, shared savings for large ones, and a free check for small business and home. */
+
+export const TIERS = [
+  { eyebrow: 'Every building', name: 'Full insights', price: 'Free', unit: 'with a free account', for: "Any of the 3,852 benchmarked Chicago buildings, or yours from its bills.", items: ['Yearly spend, likely waste and how it compares', 'Every fix ranked by payback, with its rebate', 'Licensed contractors for each fix', 'Bill tracking against your baseline'], cta: ['Find my building', '/search'] },
+  { eyebrow: 'One building, reviewed', name: 'Building report', price: '$99', unit: 'one time, per building', for: 'For your board, lender, tenants or insurer.', items: ['Checked by a Civic analyst', 'Your bills folded in, if you share them', 'Each fix with cost, payback and rebate', 'A PDF with every source cited'], cta: ['Order the report', '/payment'] },
+  { eyebrow: 'Mid-size buildings', name: 'Plan and baseline', price: '$1,500 to $5,000', unit: 'one time, by building size', for: 'Owners who want to manage the work themselves.', items: ['ComEd, Peoples Gas and C-PACE stacked', 'A scope for each fix, ready for quotes', 'A baseline from 12 months of your bills', 'Quote requests to licensed contractors'], cta: ['Ask for a plan', '/contact'] },
+  { eyebrow: 'Large buildings', name: 'Shared savings', price: '20 to 30%', unit: 'of verified savings, for 36 months', for: 'Buildings spending more than about $500,000 a year on energy.', items: ['$0 upfront from you', 'Everything in the plan, delivered for you', 'Weather-adjusted baseline agreed before any work', 'Billed only on savings that show up on the bill, with a yearly cap'], cta: ['Sign with Civic', '/agreement'], featured: true },
+];
+
+const FIRM_PLANS = [
+  { name: 'Free', stamp: 'Gift', price: '$0', unit: 'with an account', for: 'Try the intelligence on real Chicago buildings.', items: ['Building explorer, map and filters', '360 building profiles with sources', 'Compare up to 4 buildings', 'Opportunity scores with evidence', 'ROI calculator and checklist'], cta: ['Create free account', '/signup'] },
+  { name: 'Professional', stamp: 'ClipboardCheck', price: '$299', unit: 'per month, one user', for: 'Independent consultants and small firms.', items: ['Everything in Free', 'Unlimited portfolios and saved searches', 'Opportunity pipeline with tasks and follow-ups', 'Financial scenarios and sensitivity', 'CSV exports and portfolio reports', 'Civic assistant'], cta: ['Join early access', '/signup'], featured: true },
+  { name: 'Team', stamp: 'Users', price: '$799', unit: 'per month, up to 5 users', for: 'ESCOs, retrofit firms and property managers.', items: ['Everything in Professional', 'Shared portfolios and pipeline (coming)', 'Assign tasks to teammates (coming)', 'Branded portfolio reports (coming)', 'Bills and interval data on client buildings'], cta: ['Talk to us', '/contact'] },
+  { name: 'Enterprise', stamp: 'Landmark', price: 'From $15,000', unit: 'per year', for: 'Utilities, lenders, large owners and municipalities.', items: ['Everything in Team', 'API access (coming)', 'Private data integrations', 'Custom scoring and portfolio assessments', 'SSO and audit logs (coming)'], cta: ['Book a demo', '/contact'] },
+];
+
+export const FAQS = [
+  ['Is Civic for owners or for firms?', "Both, with different prices. Owners use the dashboard free and pay only for the $99 report, a plan, or from verified savings. Consultants, ESCOs and managers who work many buildings use the explorer, portfolios, pipeline and reports, which will be paid plans for firms. During early access those are open with a free account."],
+  ['If the data is public, what am I paying for?', "Not the raw data. Civic joins each building's records across years and sources under one ID, checks them, scores the opportunity with the evidence shown, models the money, flags changes, and keeps your portfolios, pipeline and reports in one place. Bills and interval data you add make it specific to your buildings."],
+  ['What do I get free, and what is the $99 report?', "Everything on the dashboard is free with an account: the loss, the comparison, the ranked plan, contractors and bill tracking. A free account also prints a data sheet for any building. The $99 report is reviewed: a Civic analyst checks the numbers, folds in your bills if you share them, and signs off a PDF you can hand to a board, lender, tenant or insurer."],
+  ['How are the estimates made?', "From the energy your building reported to the City of Chicago, priced at typical ComEd and Peoples Gas rates, then compared with every Chicago building of the same type. Bills or utility data replace the estimates with your real numbers. The Methodology page has the details."],
+  ['What if my building is not in the city data?', "Only buildings over 50,000 sq ft must report, so most smaller buildings are not in it. Upload 12 months of bills, or use the free bills check for small business and home, and Civic works the same way."],
+  ['How does shared savings work?', "We agree a weather-adjusted baseline in writing before any work starts. After the upgrades, each month is compared with that baseline. You pay 20 to 30% of the verified savings for 36 months, with a yearly cap. If there are no savings, there is no fee."],
+  ['Who pays the contractors?', "You do, under your own contract with each contractor, and you keep the equipment. Civic is not a party to the install contract. Contractor partners pay Civic a referral fee on completed jobs, so owners never pay for introductions."],
+  ['Do you replace the free utility programs?', "No. ComEd and Peoples Gas assessments and rebates are part of every plan. Civic handles what they leave to you: stacking both utilities, finding contractors, and tracking the savings afterwards."],
+  ['Is my data private?', "The first report uses public city data. Bills and utility data you share stay private to your account and are used only for your building."],
+];
 
 export function PricingPage() {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  const faqs = [
-    {
-      question: "How are the financial estimates calculated?",
-      answer: "We use your building's reported energy usage from the Chicago Benchmarking Ordinance and apply current ComEd and Peoples Gas commercial rates. We then compare your performance to similar buildings in Chicago to identify the gap between your current spend and optimal efficiency."
-    },
-    {
-      question: "What data does Civic Energy use?",
-      answer: "We aggregate data from the City of Chicago Benchmarking Ordinance, ComEd and Peoples Gas rate schedules, NOAA Chicago weather station, Cook County Assessor property records, and ENERGY STAR Portfolio Manager."
-    },
-    {
-      question: "Is my building's data private?",
-      answer: "The initial analysis uses publicly available data. Once you claim your building and connect your utility accounts, your specific usage data and custom reports are completely private and secure."
-    },
-    {
-      question: "What if my building isn't in the Chicago benchmarking database?",
-      answer: "We now cover over 100,000 commercial buildings in Chicago. If your building isn't in the city's benchmarking database, we use building footprint data and apply industry-standard energy models from the EIA and NREL to estimate your usage and savings potential."
-    },
-    {
-      question: "How does the shared savings model work?",
-      answer: "For qualifying portfolios, we cover the upfront cost of the analysis and software. In exchange, we take a percentage of the verified utility savings generated by the improvements over a 24-36 month period."
-    }
-  ];
-
+  const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="bg-bg text-primary min-h-screen">
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        <h1 className="text-5xl md:text-7xl font-semibold tracking-tight mb-8 max-w-4xl mx-auto leading-tight text-primary">
-          Simple pricing. Savings-first model.
-        </h1>
-        <p className="text-xl text-primary/60 mb-12 max-w-2xl mx-auto leading-relaxed">
-          No upfront cost. No risk. You only pay us after you start saving money.
-        </p>
-      </section>
+    <BrandPage>
+      <PageHero art="pricing" eyebrow="Pricing" title={<>Free to start. Paid from results.</>} lead="Every building gets full insights free. A $99 report puts them on paper for one building. Mid-size buildings can buy a plan and run it themselves. Large buildings pay only from savings that show up on the bill." />
 
-      {/* Pricing Models Section */}
-      <section className="pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          
-          {/* Main Model - Pay Only When You Save */}
-          <div className="bg-white rounded-[2rem] p-10 border-2 border-primary relative shadow-md flex flex-col md:col-span-2 lg:col-span-1">
-            <div className="absolute top-0 right-0 bg-primary text-white text-xs font-semibold px-4 py-1.5 rounded-bl-2xl rounded-tr-[1.8rem] uppercase tracking-wider">
-              Our Main Model
-            </div>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center shrink-0">
-                <Percent className="w-6 h-6 text-emerald-600" />
-              </div>
-              <h3 className="text-3xl font-semibold text-primary tracking-tight">Pay Only When You Save</h3>
-            </div>
-            <p className="text-xl text-primary/70 mb-6 font-medium">No upfront cost. No risk.</p>
-            <p className="text-primary/70 mb-8 leading-relaxed">
-              We find where your building is wasting energy (electricity, heating, cooling), and show you how to fix it. You only pay us after you start saving money.
-            </p>
-
-            <ul className="space-y-4 mb-8 flex-grow">
-              <li className="flex items-start gap-3 text-primary/80">
-                <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0" />
-                <span className="font-medium">No savings → you pay nothing</span>
-              </li>
-              <li className="flex items-start gap-3 text-primary/80">
-                <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0" />
-                <span className="font-medium">We succeed only when you do</span>
-              </li>
-            </ul>
-            <Link 
-              to="/platform"
-              className="w-full bg-accent hover:bg-accent-dark text-white px-6 py-4 rounded-full font-medium text-lg transition-colors shadow-sm text-center"
-            >
-              Get Started for Free
-            </Link>
-          </div>
-
-          {/* Quick Energy Reports */}
-          <div className="bg-bg rounded-[2rem] p-10 border border-black/5 flex flex-col shadow-sm">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center shrink-0">
-                <FileText className="w-6 h-6 text-blue-600" />
-              </div>
-              <h3 className="text-3xl font-semibold text-primary tracking-tight">Quick Energy Reports (One-Time)</h3>
-            </div>
-            <p className="text-xl text-primary/70 mb-4 font-medium">Want insights without commitment? Start here.</p>
-            <p className="text-primary/70 mb-4">Get a simple report showing:</p>
-            <ul className="list-disc list-inside text-primary/70 mb-8 space-y-1">
-              <li>Where you’re wasting energy</li>
-              <li>How much you could save</li>
-              <li>What to fix first</li>
-            </ul>
-
-            <h4 className="font-semibold text-primary mb-4">Pricing:</h4>
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              <div className="bg-white rounded-2xl p-6 border border-black/5 text-center">
-                <div className="text-3xl font-semibold text-primary mb-1">$199</div>
-                <div className="text-sm font-medium text-primary/60">One building</div>
-              </div>
-              <div className="bg-white rounded-2xl p-6 border border-black/5 text-center">
-                <div className="text-3xl font-semibold text-primary mb-1">$499</div>
-                <div className="text-sm font-medium text-primary/60">Multiple buildings</div>
-              </div>
-            </div>
-            
-            <ul className="space-y-4 mb-8 flex-grow">
-              <li className="flex items-start gap-3 text-primary/70">
-                <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <span>Fast</span>
-              </li>
-              <li className="flex items-start gap-3 text-primary/70">
-                <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <span>Easy to understand</span>
-              </li>
-              <li className="flex items-start gap-3 text-primary/70">
-                <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <span>No long-term contract</span>
-              </li>
-            </ul>
-            <Link 
-              to="/payment"
-              className="w-full bg-white border border-black/10 hover:bg-black/5 text-primary px-6 py-4 rounded-full font-medium text-lg transition-colors shadow-sm text-center mt-auto"
-            >
-              Get a Report
-            </Link>
-          </div>
-
-          {/* Need Vendors? */}
-          <div className="bg-bg rounded-[2rem] p-10 border border-black/5 flex flex-col shadow-sm">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center shrink-0">
-                <Wrench className="w-6 h-6 text-amber-600" />
-              </div>
-              <h3 className="text-2xl font-semibold text-primary tracking-tight">Need Vendors? We Connect You</h3>
-            </div>
-            <p className="text-primary/70 mb-8 leading-relaxed">
-              Skip the search. Get the right contractors. If your building needs upgrades (HVAC, lighting, etc.), we connect you with trusted contractors.
-            </p>
-            
-            <ul className="space-y-4 mb-8 flex-grow">
-              <li className="flex items-start gap-3 text-primary/70">
-                <CheckCircle2 className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                <span>No random calls</span>
-              </li>
-              <li className="flex items-start gap-3 text-primary/70">
-                <CheckCircle2 className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                <span>Only relevant, high-quality matches</span>
-              </li>
-              <li className="flex items-start gap-3 text-primary/70">
-                <CheckCircle2 className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                <span>Saves you time and effort</span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Large Teams */}
-          <div className="bg-bg rounded-[2rem] p-10 border border-black/5 flex flex-col shadow-sm relative overflow-hidden">
-            <div className="absolute -right-8 -bottom-8 opacity-[0.03] pointer-events-none">
-              <Building2 className="w-64 h-64" />
-            </div>
-            <div className="relative z-10">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center shrink-0">
-                  <Building2 className="w-6 h-6 text-purple-600" />
-                </div>
-                <h3 className="text-2xl font-semibold text-primary tracking-tight">For Large Teams & Partners</h3>
-              </div>
-              <p className="text-primary/70 mb-4 leading-relaxed font-medium">
-                Manage multiple buildings or need deeper insights?
-              </p>
-              <p className="text-primary/70 mb-2">We offer tools for:</p>
-              <ul className="list-disc list-inside text-primary/70 mb-6 space-y-1">
-                <li>Property managers</li>
-                <li>Real estate portfolios</li>
-                <li>Energy consultants</li>
+      <Section>
+        <Grid cols={4}>
+          {TIERS.map((t) => (
+            <Cell key={t.name} {...stampOf(t.name)} dark={!!t.featured} className="flex flex-col min-h-[520px]">
+              <Eyebrow light={!!t.featured}>{t.eyebrow}</Eyebrow>
+              <p className="font-geist text-2xl mt-4">{t.name}</p>
+              <p className="font-geist text-3xl tracking-tight mt-5" style={{ color: t.featured ? '#fff' : INK }}>{t.price}</p>
+              <p className={`text-xs mt-1 min-h-[16px] ${t.featured ? 'text-white/60' : 'text-primary/50'}`}>{t.unit}</p>
+              <p className={`text-sm mt-4 ${t.featured ? 'text-white/75' : 'text-primary/65'}`}>{t.for}</p>
+              <ul className="mt-5 space-y-2.5 flex-1">
+                {t.items.map((i) => <li key={i} className={`flex gap-2 text-sm ${t.featured ? 'text-white/85' : 'text-primary/75'}`}><Check className="w-4 h-4 shrink-0 mt-0.5" style={{ color: t.featured ? '#C9D9B8' : ACCENT }} />{i}</li>)}
               </ul>
-              
-              <p className="text-primary/70 mb-4 font-semibold">Includes:</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mb-8">
-                <div className="flex items-center gap-2 text-sm text-primary/70 bg-white px-3 py-2 rounded-lg border border-black/5">
-                  <Zap className="w-4 h-4 text-purple-500" /> Advanced dashboards
-                </div>
-                <div className="flex items-center gap-2 text-sm text-primary/70 bg-white px-3 py-2 rounded-lg border border-black/5">
-                  <Zap className="w-4 h-4 text-purple-500" /> Portfolio tracking
-                </div>
-                <div className="flex items-center gap-2 text-sm text-primary/70 bg-white px-3 py-2 rounded-lg border border-black/5">
-                  <Zap className="w-4 h-4 text-purple-500" /> API access
-                </div>
+              <div className="mt-6">
+                <Btn to={t.cta[1]} variant={t.featured ? 'light' : 'primary'}>{t.cta[0]}</Btn>
               </div>
+            </Cell>
+          ))}
+        </Grid>
+      </Section>
 
-              <div className="bg-primary text-white rounded-2xl p-6 mt-auto">
-                <div className="text-sm text-white/60 uppercase font-bold tracking-wider mb-1">Custom pricing</div>
-                <div className="text-3xl font-semibold">starts at $24K/year</div>
-              </div>
+
+      <Section id="firms" eyebrow="For firms" title="Plans for consultants, ESCOs and managers" lead="Building owners use Civic free. Firms that prospect, scope and report on many buildings pay a subscription. Early access: every feature below that is live is open with a free account while we set plan limits with our pilot firms. Prices are founding-customer prices.">
+        <Grid cols={4}>
+          {FIRM_PLANS.map((t, k) => (
+            <Cell key={t.name} stamp={t.stamp} label={t.name} tone={k % 2 ? 'green' : 'orange'} dark={!!t.featured} className="flex flex-col min-h-[480px]">
+              <p className="font-geist text-2xl">{t.name}</p>
+              <p className="font-geist text-3xl tracking-tight mt-4" style={{ color: t.featured ? '#fff' : INK }}>{t.price}</p>
+              <p className={`text-xs mt-1 ${t.featured ? 'text-white/60' : 'text-primary/50'}`}>{t.unit}</p>
+              <p className={`text-sm mt-4 ${t.featured ? 'text-white/75' : 'text-primary/65'}`}>{t.for}</p>
+              <ul className="mt-5 space-y-2.5 flex-1">
+                {t.items.map((i) => <li key={i} className={`flex gap-2 text-sm ${t.featured ? 'text-white/85' : 'text-primary/75'}`}><Check className="w-4 h-4 shrink-0 mt-0.5" style={{ color: t.featured ? '#C9D9B8' : ACCENT }} /><span>{i.replace(' (coming)', '')}{i.endsWith('(coming)') && <span className={`ml-1.5 font-geist-mono text-[10px] uppercase tracking-wider ${t.featured ? 'text-white/50' : 'text-primary/40'}`}>coming</span>}</span></li>)}
+              </ul>
+              <div className="mt-6"><Btn to={t.cta[1]} variant={t.featured ? 'light' : 'primary'}>{t.cta[0]}</Btn></div>
+            </Cell>
+          ))}
+        </Grid>
+        <p className="text-xs text-primary/45 mt-4">Plan limits are being validated with customers and may change before paid plans start. Nobody is charged during early access.</p>
+      </Section>
+
+      <Section eyebrow="Which one fits" title="Pick by what your building spends on energy" lead="Shared savings only makes sense when the savings are large enough to share. Smaller buildings get more from a plan or the free programs.">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-t border-primary/15">
+            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Yearly energy spend</th><th className="py-4 pr-4 font-normal">Typical building</th><th className="py-4 pr-4 font-normal">Best fit</th><th className="py-4 font-normal">You pay</th></tr></thead>
+            <tbody className="divide-y divide-primary/10 border-y border-primary/15">
+              {[['Any size', 'Any building, to see where it stands', 'Full insights, then the report if you need it on paper', 'Free, or $99 for the report'], ['Over $500,000', 'Office towers, hotels, large multifamily', 'Shared savings', '20 to 30% of verified savings for 36 months'], ['$100,000 to $500,000', 'Mid-size multifamily, schools, offices', 'Plan and baseline', '$1,500 to $5,000 once'], ['Under $30,000', 'Shops, restaurants, homes, two-flats', 'Full insights from your bills', 'Free. Contractors pay referral fees on completed jobs']].map((r) => (
+                <tr key={r[0]}><td className="py-4 pr-4 font-medium">{r[0]}</td><td className="py-4 pr-4 text-primary/65">{r[1]}</td><td className="py-4 pr-4">{r[2]}</td><td className="py-4 text-primary/65">{r[3]}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-primary/45 mt-4">The median benchmarked Chicago building spends about $169,000 a year on energy. Not sure? Your building's free insights show its estimate.</p>
+      </Section>
+
+      <Section eyebrow="How Civic gets paid" title="One partner, three agreements, no hidden fees">
+        <Grid cols={3}>
+          {[['You and Civic', 'A shared-savings agreement or a fixed-fee plan. It sets the baseline, how savings are measured, the payment schedule and a cap.'], ['Civic and each contractor', 'A partner agreement: active City of Chicago license, insurance, response times, clear pricing, and a referral fee to Civic on completed jobs.'], ['You and the contractor', 'The normal install contract and permit. You own the equipment. Civic is not a party, so the work stays between you and a licensed pro.']].map(([t, d]) => (
+            <Cell key={t} {...stampOf(t)}><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 leading-relaxed">{d}</p></Cell>
+          ))}
+        </Grid>
+        <p className="text-xs text-primary/45 mt-4">Agreement templates are on the <Link to="/agreement" className="underline">agreement page</Link>. Have an Illinois attorney review any agreement before you sign.</p>
+      </Section>
+
+      <Section eyebrow="Questions" title="Pricing questions">
+        <div className="border-t border-primary/15 divide-y divide-primary/10">
+          {FAQS.map(([q, a], i) => (
+            <div key={q}>
+              <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="w-full flex items-center justify-between gap-4 py-5 text-left">
+                <span className="font-geist text-lg">{q}</span><ChevronDown className={`w-5 h-5 shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} />
+              </button>
+              {open === i && <p className="pb-5 text-primary/65 max-w-3xl leading-relaxed">{a}</p>}
             </div>
-          </div>
-
+          ))}
         </div>
-      </section>
-
-      {/* FAQ Section */}
-      <section className="py-24 bg-white border-y border-black/5">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-semibold text-primary mb-12 text-center tracking-tight">Common questions.</h2>
-          <div className="space-y-4">
-            {faqs.map((faq, idx) => (
-              <div key={idx} className="bg-bg border border-black/5 rounded-2xl overflow-hidden shadow-sm">
-                <button 
-                  onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                  className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
-                >
-                  <span className="font-semibold text-primary">{faq.question}</span>
-                  <ChevronDown className={`w-5 h-5 text-primary/40 transition-transform ${openFaq === idx ? 'rotate-180' : ''}`} />
-                </button>
-                {openFaq === idx && (
-                  <div className="px-6 pb-5 text-primary/70 leading-relaxed">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Bottom CTA */}
-      <section className="py-24 bg-bg text-center">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl md:text-5xl font-semibold text-primary mb-6 tracking-tight">See your number first. Decide later.</h2>
-          <p className="text-xl text-primary/60 mb-10">No credit card. No account. Just your building address.</p>
-          <Link 
-            to="/"
-            className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark text-white px-10 py-5 rounded-full font-medium text-xl transition-colors shadow-sm"
-          >
-            Analyze Your Building
-            <ArrowRight className="w-6 h-6" />
-          </Link>
-        </div>
-      </section>
-    </div>
+      </Section>
+      <ClosingCTA />
+    </BrandPage>
   );
 }
+
+export default PricingPage;

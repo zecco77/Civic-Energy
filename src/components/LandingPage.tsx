@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { EngravedHero } from './EngravedHero';
 import { motion } from 'motion/react';
-import { ArrowRight, Building2, LineChart, Zap, Leaf, ShieldCheck, ArrowUpRight, Search, MapPin, Loader2 } from 'lucide-react';
+import { ArrowRight, Building2, LineChart, Zap, Leaf, ShieldCheck, ArrowUpRight, Search, MapPin, Loader2 } from '../icons';
 import { searchBuilding, BenchmarkingData } from '../services/chicagoData';
 
 const FEATURES = [
@@ -88,47 +89,31 @@ export function LandingPage({ onSelect }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-bg text-primary">
       {/* Hero Section */}
-      <section className="relative min-h-[90vh] flex flex-col items-center justify-start overflow-hidden pt-32 pb-20 bg-bg">
-        {/* Background Image */}
-        <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.pexels.com/photos/36935627/pexels-photo-36935627.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" 
-            alt="Chicago Skyline Background" 
-            className="w-full h-full object-cover object-[center_70%] opacity-80 mix-blend-luminosity translate-y-32 md:translate-y-48"
-            referrerPolicy="no-referrer"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/80 to-bg" />
-        </div>
-
-        {/* Background decoration */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-3xl" />
-        </div>
-
-        <div className="flex-1 flex flex-col items-center justify-start pt-4 md:pt-8 px-6 w-full relative z-10">
+      <section className="relative min-h-[680px] md:h-[calc(100vh-4rem)] overflow-hidden bg-bg border-b border-primary/15">
+        <EngravedHero className="absolute inset-0 w-full h-full" />
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-8 md:pt-14 pb-[34vh] md:pb-10">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-3xl w-full z-10 text-center space-y-8"
+            className="max-w-xl w-full z-10 text-left space-y-6 bg-bg/85 md:bg-transparent rounded-3xl p-4 md:p-0 -m-4 md:m-0"
           >
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/5 border border-black/5 text-sm font-medium text-primary/70">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-bg border border-primary/20 text-sm font-medium text-primary/80">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/50 opacity-20"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                 </span>
-                Chicago Commercial Buildings
+                Chicago building energy, from public data
               </div>
-              <h1 className="text-4xl md:text-6xl font-semibold tracking-tight text-primary max-w-4xl mx-auto text-balance">
-                Smart energy intelligence for Chicago's commercial buildings
+              <h1 className="text-4xl md:text-[3.4rem] leading-[1.05] font-semibold tracking-tight text-primary text-balance">
+                Every Chicago building leaks money. We find it, fix it, and prove it.
               </h1>
-              <p className="text-xl text-primary/60 max-w-2xl mx-auto leading-relaxed">
-                See exactly how much your building in Chicago is losing to energy inefficiency - and how to turn it into savings.
+              <p className="text-lg text-primary/75 leading-relaxed">
+                See what your building is losing, get a plan with every ComEd and Peoples Gas rebate stacked, and a vetted local contractor for each fix. You pay only from verified savings.
               </p>
             </div>
 
-            <form onSubmit={handleSearch} className="relative max-w-2xl mx-auto w-full">
+            <form onSubmit={handleSearch} className="relative w-full">
               <div className="relative flex items-center">
                 <MapPin className="absolute left-5 text-primary/40 w-6 h-6" />
                 <input
@@ -156,19 +141,32 @@ export function LandingPage({ onSelect }: LandingPageProps) {
               </div>
             </form>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-primary/50 mt-6">
+            <div className="flex flex-wrap items-center justify-start gap-3 text-sm text-primary/60 mt-4">
               <span>Try:</span>
               <button type="button" onClick={() => handleSuggestionClick('Franklin Center')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Franklin Center</button>
               <button type="button" onClick={() => handleSuggestionClick('111 S Wacker')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">111 S Wacker</button>
               <button type="button" onClick={() => handleSuggestionClick('Willis Tower')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Willis Tower</button>
             </div>
 
+            <div className="flex flex-wrap items-center justify-start gap-2 mt-4">
+              {['Free to start', 'Every rebate stacked', 'No savings, no fee'].map((c) => (
+                <span key={c} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-black/5 text-sm font-medium text-primary">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                  {c}
+                </span>
+              ))}
+            </div>
+            <p className="text-sm text-primary/60 mt-4">
+              Small business or home? <Link to="/small-business" className="font-medium text-primary underline">Estimate from your bills</Link>
+            </p>
+            <p className="hidden md:block text-xs text-primary/50 mt-2">Move your cursor to change the wind. Click the sky to send fixes to a building.</p>
+
             {/* Results Dropdown */}
             {hasSearched && (
               <motion.div 
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="max-w-2xl w-full mx-auto bg-white border border-black/5 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)] text-left mt-6"
+                className="w-full bg-white border border-black/5 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.08)] text-left mt-6"
               >
                 {loading ? (
                   <div className="p-12 text-center text-primary/60 flex flex-col items-center gap-4">
@@ -192,11 +190,7 @@ export function LandingPage({ onSelect }: LandingPageProps) {
                                 {building.property_name || building.address}
                               </h3>
                               <p className="text-sm text-primary/60 mt-0.5">
-                                {[
-                                  building.address,
-                                  building.primary_property_type,
-                                  building.gross_floor_area_buildings_sq_ft ? `${building.gross_floor_area_buildings_sq_ft} sq ft` : null
-                                ].filter(Boolean).join(' • ')}
+                                {building.address} • {building.primary_property_type} • {building.gross_floor_area_buildings_sq_ft} sq ft
                               </p>
                             </div>
                           </div>
@@ -208,7 +202,7 @@ export function LandingPage({ onSelect }: LandingPageProps) {
                 ) : (
                   <div className="p-8 text-center text-primary/60">
                     <p>No buildings found matching "{query}".</p>
-                    <p className="text-sm mt-2">Try a different address or ensure the building is over 10,000 sq ft.</p>
+                    <p className="text-sm mt-2">The city only tracks buildings over 50,000 sq ft. <Link to="/small-business" className="underline text-primary">Estimate from your bills instead</Link>.</p>
                   </div>
                 )}
               </motion.div>
@@ -217,217 +211,132 @@ export function LandingPage({ onSelect }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Stats Section */}
+      {/* The gap */}
       <section className="py-16 px-6 max-w-7xl mx-auto">
-        <div className="mb-16 border-b border-primary/20 pb-8 text-center">
-          <h2 className="text-4xl md:text-5xl font-light tracking-tight">
-            The true cost of energy wastage
-          </h2>
+        <div className="max-w-3xl mb-12">
+          <h2 className="text-4xl md:text-5xl font-semibold tracking-tight">Chicago measures building energy. Almost nobody fixes it.</h2>
+          <p className="text-lg text-primary/70 mt-4">
+            Large buildings must report their energy use to the City every year, but nothing requires them to act on it. Civic turns that report into a fix.
+          </p>
         </div>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Stat 1 */}
-          <div className="space-y-8">
-            <div className="h-64 rounded-3xl overflow-hidden">
-              <img 
-                src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=1544&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
-                alt="Emissions" 
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
+        <div className="grid sm:grid-cols-3 gap-6">
+          {[
+            { n: 'Under 1%', t: "of Chicago's buildings must benchmark, yet they use about 20% of all building energy.", src: 'https://catalog-beta.data.gov/dataset/chicago-energy-benchmarking', srcName: 'City of Chicago via data.gov' },
+            { n: 'About 68%', t: "of Chicago's emissions come from buildings.", src: 'https://www.utilitydive.com/news/chicago-mayor-natural-gas-ban-new-buildings-electrification-decarbonization-emissions/705736/', srcName: 'Utility Dive' },
+            { n: '3,852', t: 'Chicago buildings in our data, with 28,329 yearly energy reports from 2014 to 2023.', src: 'https://data.cityofchicago.org/Environment-Sustainable-Development/Chicago-Energy-Benchmarking/xq83-jr8c', srcName: 'Chicago Data Portal' },
+          ].map((s) => (
+            <div key={s.n} className="bg-white rounded-3xl p-8 border border-black/5">
+              <p className="text-5xl font-semibold tracking-tight text-accent">{s.n}</p>
+              <p className="text-lg text-primary mt-3">{s.t}</p>
+              <a href={s.src} target="_blank" rel="noopener noreferrer" className="text-xs text-primary/50 underline mt-4 inline-block">Source: {s.srcName}</a>
             </div>
-            <div className="bg-accent rounded-3xl p-10 border border-primary/10 text-white">
-              <div className="text-xs font-bold tracking-widest uppercase mb-6 border-b border-white/20 pb-4">Money Wasted</div>
-              <div className="text-7xl md:text-8xl font-light tracking-tighter mb-6 text-transparent" style={{ WebkitTextStroke: '1px white' }}>
-                $100M+
-              </div>
-              <p className="text-lg font-medium leading-relaxed">
-                Every year, millions of dollars are wasted as clean, affordable energy is lost due to inefficient building systems and lack of scalable retrofits.
-              </p>
-            </div>
-          </div>
-
-          {/* Stat 2 */}
-          <div className="space-y-8 md:mt-24">
-            <div className="bg-primary rounded-3xl p-10 border border-primary/10 text-white">
-              <div className="text-xs font-bold tracking-widest uppercase mb-6 border-b border-white/20 pb-4">CO₂ Emissions</div>
-              <div className="text-7xl md:text-8xl font-light tracking-tighter mb-6 text-transparent" style={{ WebkitTextStroke: '1px white' }}>
-                +70%
-              </div>
-              <p className="text-lg font-medium leading-relaxed">
-                Commercial and residential buildings account for over 70% of Chicago's annual CO₂ emissions.
-              </p>
-            </div>
-            <div className="h-64 rounded-3xl overflow-hidden">
-              <video 
-                autoPlay 
-                loop 
-                muted 
-                playsInline
-                className="w-full h-full object-cover"
-              >
-                <source src="https://static.vecteezy.com/system/resources/previews/043/506/342/mp4/chicago-usa-april-3-2023-chicago-lakefront-and-museum-campus-scenic-aerial-view-of-chicago-s-museum-campus-with-a-vibrant-waterfront-free-video.mp4" type="video/mp4" />
-              </video>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Target Audience Section */}
-      <section className="py-16 px-6 max-w-7xl mx-auto">
-        <div className="mb-16 text-center">
-          <h2 className="text-4xl md:text-5xl font-light tracking-tight">
-            Who we serve
-          </h2>
-        </div>
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="bg-white rounded-3xl p-10 border border-black/5 shadow-sm">
-            <h3 className="text-2xl font-semibold mb-2 text-primary">Commercial Building Owners</h3>
-            <p className="text-sm text-primary/60 mb-6">(Office towers, multi-family, hotels)</p>
-            <p className="text-lg font-medium leading-relaxed text-primary">
-              Care about reducing energy cost ($) and ROI.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-10 border border-black/5 shadow-sm">
-            <h3 className="text-2xl font-semibold mb-2 text-primary">Property / Facility Managers</h3>
-            <div className="h-5 mb-6"></div>
-            <p className="text-lg font-medium leading-relaxed text-primary">
-              Care about operations, HVAC performance, maintenance planning.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-10 border border-black/5 shadow-sm">
-            <h3 className="text-2xl font-semibold mb-2 text-primary">Real Estate Portfolio Managers / REITs</h3>
-            <div className="h-5 mb-6"></div>
-            <p className="text-lg font-medium leading-relaxed text-primary">
-              Care about portfolio-level savings, asset value, ESG metrics.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Solution Intro */}
-      <section className="py-16 px-6 max-w-7xl mx-auto">
-        <div className="grid md:grid-cols-2 gap-12">
-          <h2 className="text-4xl md:text-5xl font-light tracking-tight">
-            Turn up efficiency.<br />Don't turn down comfort.
-          </h2>
-          <div className="space-y-6 text-lg">
-            <p>
-              By converting raw building data into actionable financial insights, our flexible platform helps property owners identify high-ROI retrofits and comply with local energy ordinances.
-            </p>
-            <p>
-              Our technology leverages public benchmarking data and advanced modeling to provide a modular, compact, and easy-to-understand decarbonisation solution for a range of clients, from single-building owners to large portfolios.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* How it Works */}
+      {/* How it works */}
       <section className="py-16 px-6">
-        <div className="max-w-7xl mx-auto bg-[#0B2E28] rounded-[3rem] p-12 md:p-20 text-white relative overflow-hidden">
-          <div className="absolute top-8 right-8">
-            <Link to="/search" className="inline-flex items-center gap-2 bg-accent text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-accent-dark transition-colors">
-              Find out more
-              <div className="w-1.5 h-1.5 rounded-full bg-white" />
-            </Link>
+        <div className="max-w-7xl mx-auto bg-primary rounded-[2.5rem] p-8 md:p-16 text-white">
+          <h2 className="text-4xl md:text-5xl font-semibold tracking-tight max-w-3xl">From "what am I wasting?" to "fixed and verified".</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+            {[
+              { k: '1', h: 'Diagnose, free', t: "Your building's yearly loss from the city's own data, compared with similar buildings nearby." },
+              { k: '2', h: 'Plan with every rebate', t: 'Fixes ranked by payback, each with its ComEd, Peoples Gas or C-PACE support.' },
+              { k: '3', h: 'Matched local contractor', t: 'Each fix goes to a contractor in that trade, with license and insurance checked first.' },
+              { k: '4', h: 'Paid from verified savings', t: 'We measure 12 months of bills against a weather-adjusted baseline. No savings, no fee.' },
+            ].map((st) => (
+              <div key={st.k} className="bg-white/5 border border-white/10 rounded-3xl p-6">
+                <span className="w-10 h-10 rounded-full bg-accent text-white flex items-center justify-center font-semibold">{st.k}</span>
+                <h3 className="text-xl font-semibold mt-5">{st.h}</h3>
+                <p className="text-white/75 mt-2">{st.t}</p>
+              </div>
+            ))}
           </div>
-          
-          <div className="grid md:grid-cols-3 gap-12 mt-12 relative z-10">
-            {/* Step 1 */}
-            <div className="text-center space-y-6">
-              <div className="h-48 flex items-center justify-center">
-                <img src="https://images.pexels.com/photos/37040460/pexels-photo-37040460.png?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Step 1" className="h-full object-contain" referrerPolicy="no-referrer" />
-              </div>
-              <div>
-                <h3 className="text-accent text-xl font-medium mb-4">Step 1.</h3>
-                <p className="text-white/80">Identify inefficiencies using public benchmarking data and our proprietary algorithms.</p>
-              </div>
-            </div>
-            
-            {/* Step 2 */}
-            <div className="text-center space-y-6">
-              <div className="h-48 flex items-center justify-center relative">
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 hidden md:block text-white/30">
-                  <ArrowRight className="w-8 h-8" />
-                </div>
-                <img src="https://images.pexels.com/photos/37040458/pexels-photo-37040458.png?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Step 2" className="h-full object-contain" referrerPolicy="no-referrer" />
-              </div>
-              <div>
-                <h3 className="text-accent text-xl font-medium mb-4">Step 2.</h3>
-                <p className="text-white/80">Plan retrofits with clear ROI calculations and financial modeling.</p>
-              </div>
-            </div>
-
-            {/* Step 3 */}
-            <div className="text-center space-y-6">
-              <div className="h-48 flex items-center justify-center relative">
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 hidden md:block text-white/30">
-                  <ArrowRight className="w-8 h-8" />
-                </div>
-                <img src="https://images.pexels.com/photos/37040459/pexels-photo-37040459.png?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Step 3" className="h-full object-contain" referrerPolicy="no-referrer" />
-              </div>
-              <div>
-                <h3 className="text-accent text-xl font-medium mb-4">Step 3.</h3>
-                <p className="text-white/80">Execute decarbonisation projects and comply with Chicago's Energy Rating System.</p>
-              </div>
-            </div>
+          <div className="flex flex-wrap gap-3 mt-10">
+            <Link to="/search" className="bg-accent hover:bg-accent-dark text-white px-6 py-3 rounded-full font-medium min-h-[44px] inline-flex items-center gap-2">Find my building <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/agreement" className="bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-full font-medium min-h-[44px] inline-flex items-center">See the savings agreement</Link>
           </div>
         </div>
       </section>
 
-      {/* Why Us */}
+      {/* Why Civic vs alternatives */}
       <section className="py-16 px-6 max-w-7xl mx-auto">
-        <div className="grid md:grid-cols-2 gap-16 items-center">
-          <div className="space-y-8">
-            <h2 className="text-4xl md:text-5xl font-light tracking-tight">Why Civic Energy?</h2>
-            <p className="text-lg leading-relaxed">
-              Our data-driven platform facilitates the efficient use of capital at local and national levels, allowing an economically viable means of decarbonisation for commercial real estate. Scalable and agile, we integrate with existing benchmarking data and can be deployed for any building size.
-            </p>
-            <Link to="/platform" className="inline-flex items-center gap-2 bg-accent hover:bg-accent-dark text-white px-6 py-3 rounded-full font-medium transition-colors">
-              See solutions
-              <div className="w-2 h-2 rounded-full bg-white" />
-            </Link>
-          </div>
-          
-          <div className="bg-accent-light rounded-[3rem] p-12 relative overflow-hidden min-h-[400px] flex flex-col justify-center">
-            <div className="absolute -right-4 top-8 bottom-8 w-8 bg-accent-light/40 rounded-r-3xl" />
-            <div className="absolute -right-8 top-16 bottom-16 w-8 bg-accent-light/20 rounded-r-3xl" />
-            
-            <div className="text-xs font-bold tracking-widest uppercase mb-8 border-b border-primary/20 pb-4 relative z-10">Platform Features</div>
-            
-            <div className="relative h-48 z-10">
-              {FEATURES.map((feature, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ 
-                    opacity: currentSlide === idx ? 1 : 0,
-                    x: currentSlide === idx ? 0 : (currentSlide > idx ? -20 : 20),
-                    pointerEvents: currentSlide === idx ? 'auto' : 'none'
-                  }}
-                  transition={{ duration: 0.5 }}
-                  className="absolute inset-0"
-                >
-                  <h3 className="text-3xl font-light mb-6">{feature.title}</h3>
-                  <p className="text-lg leading-relaxed">
-                    {feature.description}
-                  </p>
-                </motion.div>
+        <div className="max-w-3xl mb-10">
+          <h2 className="text-4xl md:text-5xl font-semibold tracking-tight">Others stop at one step. Civic follows through.</h2>
+          <p className="text-lg text-primary/70 mt-4">
+            Utility programs diagnose, software reports, contractors sell their own trade. Civic connects the steps and is paid only on results. We send you to the free programs first.
+          </p>
+        </div>
+        <div className="overflow-x-auto bg-white rounded-3xl border border-black/5">
+          <table className="w-full text-left min-w-[720px]">
+            <thead>
+              <tr className="border-b border-black/5 text-sm text-primary/60">
+                <th className="p-4 font-medium">What you get</th>
+                <th className="p-4 font-medium">Utility programs</th>
+                <th className="p-4 font-medium">Dashboards and benchmarking tools</th>
+                <th className="p-4 font-medium">National efficiency providers</th>
+                <th className="p-4 font-semibold text-primary bg-accent/10">Civic Energy</th>
+              </tr>
+            </thead>
+            <tbody className="text-primary">
+              {[
+                ['Free first look at your building', 'Yes', 'Partly', 'Yes', 'Yes'],
+                ['ComEd and Peoples Gas rebates in one plan', 'Each utility separately', 'No', 'Partly', 'Yes'],
+                ['A matched contractor for every fix', 'Partly', 'No', 'Their own crews', 'Yes, local and license-checked'],
+                ['Follow-through after the assessment', 'No', 'No', 'Yes', 'Yes'],
+                ['Paid only from verified savings', 'Not applicable (free)', 'No', 'Often', 'Yes'],
+                ['You keep the equipment', 'Yes', 'Yes', 'Varies', 'Yes'],
+              ].map((row) => (
+                <tr key={row[0]} className="border-b border-black/5 last:border-0">
+                  <td className="p-4 font-medium">{row[0]}</td>
+                  <td className="p-4 text-primary/70">{row[1]}</td>
+                  <td className="p-4 text-primary/70">{row[2]}</td>
+                  <td className="p-4 text-primary/70">{row[3]}</td>
+                  <td className="p-4 font-semibold bg-accent/10">{row[4]}</td>
+                </tr>
               ))}
-            </div>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-primary/50 mt-3">General comparison of approaches, not of any single company. Program details change; check each provider.</p>
+      </section>
 
-            <div className="flex gap-2 mt-8 relative z-10">
-              {FEATURES.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setCurrentSlide(idx)}
-                  className={`h-2 rounded-full transition-all duration-300 ${currentSlide === idx ? 'w-8 bg-accent' : 'w-2 bg-primary/20'}`}
-                  aria-label={`Go to slide ${idx + 1}`}
-                />
-              ))}
+      {/* Who we serve */}
+      <section className="py-16 px-6 max-w-7xl mx-auto">
+        <h2 className="text-4xl md:text-5xl font-semibold tracking-tight mb-10">A path for every Chicago building.</h2>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[
+            { h: 'Large buildings', sub: 'Offices, hotels, large multifamily', t: 'Shared savings: 20 to 30% of verified savings for 36 months, with a yearly cap.', cta: 'Find my building', to: '/search' },
+            { h: 'Mid-size buildings', sub: 'Owners who manage their own projects', t: 'A one-time report and action plan with rebates and contractor matches.', cta: 'See pricing', to: '/pricing' },
+            { h: 'Small business and home', sub: 'Shops, restaurants, homes, two-flats', t: 'A free estimate from your bills, the free programs to claim first, and a maintenance plan.', cta: 'Estimate from bills', to: '/small-business' },
+            { h: 'Contractors', sub: 'HVAC, lighting, envelope, controls', t: 'Introductions to owners who already know what they need and which rebates apply.', cta: 'Join the network', to: '/contractors' },
+          ].map((c) => (
+            <div key={c.h} className="bg-white rounded-3xl p-8 border border-black/5 flex flex-col">
+              <h3 className="text-2xl font-semibold text-primary">{c.h}</h3>
+              <p className="text-sm text-primary/60 mt-1">{c.sub}</p>
+              <p className="text-primary mt-5 flex-1">{c.t}</p>
+              <Link to={c.to} className="mt-6 inline-flex items-center gap-2 font-medium text-accent hover:underline">{c.cta} <ArrowRight className="w-4 h-4" /></Link>
             </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Free programs */}
+      <section className="py-16 px-6 max-w-7xl mx-auto">
+        <div className="bg-white rounded-3xl border border-black/5 p-8 md:p-12">
+          <h2 className="text-3xl font-semibold tracking-tight">Free programs we help you claim first</h2>
+          <p className="text-primary/70 mt-3 max-w-2xl">Before you spend a dollar, we point you to the free help available in Chicago. Civic covers the steps they don't. These are public programs, not Civic partners.</p>
+          <div className="flex flex-wrap gap-3 mt-6">
+            {[
+              ['ComEd Energy Efficiency Program', 'https://comed.com/ways-to-save/for-your-business'],
+              ['Peoples Gas Energy Efficiency', 'https://www.peoplesgasdelivery.com/savings/business/rebates'],
+              ['Chicago PACE', 'https://www.chicago.gov/city/en/depts/dcd/provdrs/ec_dev/svcs/chicago-pace.html'],
+              ['Cook County C-PACE', 'https://cookcountyil.gov/service/clean-energy-cpace-program'],
+              ['Elevate', 'https://www.elevatenp.org'],
+              ['Chicago Bungalow Association', 'https://www.chicagobungalow.org/apply'],
+            ].map(([n, u]) => (
+              <a key={n} href={u} target="_blank" rel="noopener noreferrer" className="px-4 py-2.5 rounded-full border border-black/10 bg-bg text-primary font-medium hover:border-black/30 min-h-[44px] inline-flex items-center">{n}</a>
+            ))}
           </div>
         </div>
       </section>
@@ -484,7 +393,7 @@ export function LandingPage({ onSelect }: LandingPageProps) {
           <div className="space-y-8">
             <h2 className="text-4xl md:text-5xl font-light tracking-tight">Why we're doing this?</h2>
             <p className="text-lg leading-relaxed">
-              Civic Energy is committed to making Chicago's commercial real estate sustainable. We are the first of its kind worldwide: a compact, efficient, data-driven energy intelligence platform offering a credible, cost-effective pathway for industry to decarbonise.
+              Civic Energy was started in Chicago, for Chicago. The data to cut energy waste is already public, and the rebates and contractors already exist. What's missing is someone who connects them and is paid only when it works. That's us.
             </p>
             <Link to="/about" className="inline-flex items-center gap-2 bg-accent hover:bg-accent-dark text-white px-6 py-3 rounded-full font-medium transition-colors">
               Find out more
@@ -497,19 +406,13 @@ export function LandingPage({ onSelect }: LandingPageProps) {
       {/* Footer CTA */}
       <section className="py-16 bg-primary text-white mt-8">
         <div className="max-w-4xl mx-auto px-6 text-center flex flex-col items-center">
-          <img 
-            src="https://images.pexels.com/photos/36906890/pexels-photo-36906890.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" 
-            alt="Civic Energy" 
-            className="h-32 md:h-40 object-contain rounded-2xl mb-10"
-            referrerPolicy="no-referrer"
-          />
-          <h2 className="text-3xl md:text-4xl font-light leading-snug mb-12">
-            Speak to us to hear how our flexible, affordable decarbonisation technology can benefit you now and in the future.
-          </h2>
-          <Link to="/contact" className="inline-flex items-center gap-2 bg-white text-primary px-8 py-4 rounded-full font-medium hover:bg-gray-100 transition-colors">
-            Contact Us
-            <div className="w-2 h-2 rounded-full bg-accent" />
-          </Link>
+          <h2 className="text-3xl md:text-5xl font-semibold tracking-tight leading-tight mb-4">See your building's number in seconds.</h2>
+          <p className="text-lg text-white/70 mb-10 max-w-2xl">Free to start. Every rebate stacked. No savings, no fee.</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link to="/search" className="inline-flex items-center gap-2 bg-accent hover:bg-accent-dark text-white px-8 py-4 rounded-full font-medium min-h-[44px]">Find my building <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/small-business" className="inline-flex items-center gap-2 bg-white text-primary px-8 py-4 rounded-full font-medium hover:bg-gray-100 min-h-[44px]">Small business or home</Link>
+            <Link to="/contact" className="inline-flex items-center gap-2 bg-white/10 text-white px-8 py-4 rounded-full font-medium hover:bg-white/20 min-h-[44px]">Talk to us</Link>
+          </div>
         </div>
       </section>
     </div>

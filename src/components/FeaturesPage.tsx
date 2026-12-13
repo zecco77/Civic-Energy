@@ -1,4 +1,4 @@
-import { Zap, LineChart, ShieldCheck, Building2, FileText, Settings, Map, Receipt, Users } from 'lucide-react';
+import { Zap, LineChart, ShieldCheck, Building2, FileText, Settings, Map, Receipt, Users } from '../icons';
 
 export function FeaturesPage() {
   const features = [

@@ -1,3 +1,4 @@
+import { loadBenchmarking, latestPerBuilding, distanceMeters } from './localBenchmarking';
 export interface BenchmarkingData {
   id: string;
   row_id: string;
@@ -20,6 +21,48 @@ export interface BenchmarkingData {
   };
   data_year?: string;
   community_area?: string;
+  zip_code?: string;
+  reporting_status?: string;
+  chicago_energy_rating?: string;
+  ghg_intensity_kg_co2e_sq_ft?: string;
+  weather_normalized_site_eui_kbtu_sq_ft?: string;
+  water_use_kgal?: string;
+  district_steam_use_kbtu?: string;
+  district_chilled_water_use_kbtu?: string;
+}
+
+
+export async function fetchLatestBuildingPermit(fullAddress: string): Promise<BuildingPermit | null> {
+  const match = fullAddress.match(/^(\d+)\s+([NESW])\s+(.+)$/i);
+  if (!match) return null;
+  const street_number = match[1];
+  const street_direction = match[2].toUpperCase();
+  let street_name = match[3].toUpperCase();
+  
+  if (street_name.endsWith(' ST')) street_name = street_name.replace(' ST', '');
+  if (street_name.endsWith(' AVE')) street_name = street_name.replace(' AVE', '');
+  if (street_name.endsWith(' BLVD')) street_name = street_name.replace(' BLVD', '');
+  if (street_name.endsWith(' DR')) street_name = street_name.replace(' DR', '');
+  if (street_name.endsWith(' RD')) street_name = street_name.replace(' RD', '');
+
+  const query = `street_number=${encodeURIComponent(street_number)}&street_direction=${encodeURIComponent(street_direction)}&$where=street_name LIKE '${encodeURIComponent(street_name)}%25'`;
+  const url = `https://data.cityofchicago.org/resource/ydr8-5enu.json?${query}&$limit=1&$order=issue_date DESC`;
+
+  try {
+    const response = await fetchWithTimeout(url);
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data && data.length > 0) {
+      return {
+        issue_date: data[0].issue_date,
+        work_description: data[0].work_description,
+        permit_type: data[0].permit_type
+      };
+    }
+  } catch (error) {
+    console.warn("Failed to fetch permit data:", error);
+  }
+  return null;
 }
 
 async function fetchWithTimeout(resource: string, options: RequestInit & { timeout?: number } = {}) {
@@ -43,35 +86,14 @@ async function fetchWithTimeout(resource: string, options: RequestInit & { timeo
 
 export async function getNeighborhoodData(lat: string, lon: string, radiusMeters: number = 400): Promise<BenchmarkingData[]> {
   if (!lat || !lon) return [];
-  
-  // Fetch up to 100 buildings within the radius to ensure we have enough for comparison
-  const whereClause = `within_circle(location,${lat},${lon},${radiusMeters})`;
-  const url = `https://data.cityofchicago.org/resource/xq83-jr8c.json?$where=${encodeURIComponent(whereClause)}&$limit=100&$order=${encodeURIComponent('data_year DESC')}`;
-  
   try {
-    const response = await fetchWithTimeout(url, { timeout: 10000 });
-    if (!response.ok) {
-      console.error(`Neighborhood data fetch failed with status: ${response.status}`);
-      return [];
-    }
-    const data = await response.json() as BenchmarkingData[];
-    
-    // Deduplicate to get only the most recent data for each building
-    const unique = new Map<string, BenchmarkingData>();
-    data.forEach((b) => {
-      // Ensure latitude and longitude are set from location object if missing
-      if (!b.latitude && b.location?.latitude) b.latitude = b.location.latitude;
-      if (!b.longitude && b.location?.longitude) b.longitude = b.location.longitude;
-      
-      const key = b.row_id || b.id || b.address;
-      if (!unique.has(key) || (parseInt(b.data_year || '0') > parseInt(unique.get(key)!.data_year || '0'))) {
-        unique.set(key, b);
-      }
-    });
-    
-    return Array.from(unique.values());
+    const la = parseFloat(lat), lo = parseFloat(lon);
+    const all = latestPerBuilding(await loadBenchmarking());
+    return all
+      .filter(b => b.latitude && b.longitude && distanceMeters(la, lo, parseFloat(b.latitude), parseFloat(b.longitude)) <= radiusMeters)
+      .slice(0, 100);
   } catch (error) {
-    console.error('Error fetching neighborhood data:', error);
+    console.error('Error loading neighborhood data:', error);
     return [];
   }
 }
@@ -274,43 +296,53 @@ export async function getCookCountyResidentialModel(pin: string): Promise<CookCo
 }
 
 export interface BuildingPermit {
-  id: string;
-  permit_: string;
-  permit_type: string;
-  review_type: string;
-  application_start_date: string;
-  issue_date: string;
-  work_description: string;
-  total_fee: string;
-  reported_cost: string;
-  street_number: string;
-  street_direction: string;
-  street_name: string;
+  id?: string;
+  permit_?: string;
+  permit_type?: string;
+  review_type?: string;
+  application_start_date?: string;
+  issue_date?: string;
+  work_description?: string;
+  total_fee?: string;
+  reported_cost?: string;
+  street_number?: string;
+  street_direction?: string;
+  street_name?: string;
   latitude?: string;
   longitude?: string;
 }
 
-export async function getBuildingPermits(address: string, limit: number = 10): Promise<BuildingPermit[]> {
-  const upperAddress = address.toUpperCase();
-  // Extract just the street number and name if possible to improve matching, but direct address match is safer
-  // Address is usually like '835 N MICHIGAN AVE'
+export async function getBuildingPermits(fullAddress: string, limit: number = 50): Promise<BuildingPermit[]> {
+  const match = fullAddress.match(/^(\d+)\s+([NESW])\s+(.+)$/i);
+  let query = '';
   
-  const searchAddress = upperAddress.replace(/,.*$/, ''); // clean up city/state
-  
-  // We can try to match on the concatenation of street_number + street_direction + street_name
-  // but simpler to try a like matching a few parts
-  
-  // Simplistic approach: if we just have the full address, we break it down
-  const parts = searchAddress.split(' ');
-  const streetNumber = parts[0];
-  const streetName = parts.slice(1).join(' ');
+  if (match) {
+    const street_number = match[1];
+    const street_direction = match[2].toUpperCase();
+    let street_name = match[3].toUpperCase();
+    
+    if (street_name.endsWith(' ST')) street_name = street_name.replace(' ST', '');
+    if (street_name.endsWith(' AVE')) street_name = street_name.replace(' AVE', '');
+    if (street_name.endsWith(' BLVD')) street_name = street_name.replace(' BLVD', '');
+    if (street_name.endsWith(' DR')) street_name = street_name.replace(' DR', '');
+    if (street_name.endsWith(' RD')) street_name = street_name.replace(' RD', '');
 
-  let whereClause = `upper(street_name) like '%${streetName}%'`;
-  if (!isNaN(Number(streetNumber))) {
-    whereClause = `street_number = '${streetNumber}' AND ${whereClause}`;
+    query = `street_number=${encodeURIComponent(street_number)}&street_direction=${encodeURIComponent(street_direction)}&$where=street_name LIKE '${encodeURIComponent(street_name)}%25'`;
+  } else {
+    const upperAddress = fullAddress.toUpperCase();
+    const searchAddress = upperAddress.replace(/,.*$/, '');
+    const parts = searchAddress.split(' ');
+    const streetNumber = parts[0];
+    const streetName = parts.slice(1).join(' ');
+    
+    let whereClause = `upper(street_name) like '%${streetName}%'`;
+    if (!isNaN(Number(streetNumber))) {
+      whereClause = `street_number = '${streetNumber}' AND ${whereClause}`;
+    }
+    query = `$where=${encodeURIComponent(whereClause)}`;
   }
 
-  const url = `https://data.cityofchicago.org/resource/ydr8-5enu.json?$where=${encodeURIComponent(whereClause)}&$limit=${limit}&$order=issue_date DESC`;
+  const url = `https://data.cityofchicago.org/resource/ydr8-5enu.json?${query}&$limit=${limit}&$order=issue_date DESC`;
   
   try {
     const response = await fetchWithTimeout(url, { timeout: 10000 });
@@ -435,114 +467,18 @@ export async function getBuildingFootprints(lat: string, lon: string, radiusMete
 
 export async function searchBuilding(query: string): Promise<BenchmarkingData[]> {
   if (!query || query.length < 3) return [];
-  
-  const upperQuery = query.toUpperCase();
-  const words = upperQuery.split(' ').filter(w => w.length > 0);
-  
-  // Try exact match first
-  const exactMatch = `upper(property_name) like '%${upperQuery}%' OR upper(address) like '%${upperQuery}%'`;
-  
-  // Then try AND condition
-  const andConditions = words.map(w => 
-    `(upper(property_name) like '%${w}%' OR upper(address) like '%${w}%' OR upper(community_area) like '%${w}%')`
-  ).join(' AND ');
-  
-  // Finally try OR condition
-  const orConditions = words.map(w => 
-    `(upper(property_name) like '%${w}%' OR upper(address) like '%${w}%' OR upper(community_area) like '%${w}%')`
-  ).join(' OR ');
-  
-  // We can combine them or just use OR
-  // Actually, if we use OR, we might get too many irrelevant results.
-  // Let's use a scoring system or just return the OR results and let the user pick.
-  // Since the API doesn't support scoring, we can just use the AND condition, and if no results, fallback to OR.
-  
-  let whereClause = andConditions;
-  let url = `https://data.cityofchicago.org/resource/xq83-jr8c.json?$where=${encodeURIComponent(whereClause)}&$limit=20&$order=${encodeURIComponent('data_year DESC')}`;
-  
+
+  const upperQuery = query.toUpperCase().trim();
+  const words = upperQuery.split(/\s+/).filter(w => w.length > 0);
+
   try {
-    const response = await fetchWithTimeout(url, { timeout: 8000 });
-    if (!response.ok) {
-      console.error(`Search fetch failed with status: ${response.status}`);
-      return [];
-    }
-    const data = await response.json() as BenchmarkingData[];
-    
-    // Deduplicate by property name and address, keeping the most recent year
-    const unique = new Map<string, BenchmarkingData>();
-    data.forEach((b) => {
-      if (!b.latitude && b.location?.latitude) b.latitude = b.location.latitude;
-      if (!b.longitude && b.location?.longitude) b.longitude = b.location.longitude;
-      
-      const key = `${b.property_name}-${b.address}`;
-      if (!unique.has(key) || (parseInt(b.data_year || '0') > parseInt(unique.get(key)!.data_year || '0'))) {
-        unique.set(key, b);
-      }
-    });
-    
-    let results = Array.from(unique.values());
+    const all = latestPerBuilding(await loadBenchmarking());
+    const hay = (b: BenchmarkingData) => [b.property_name, b.address, b.community_area, b.zip_code].map(x => (x || '').toUpperCase());
+    const matchWord = (b: BenchmarkingData, w: string) => hay(b).some(h => h.includes(w));
 
-    // If no results, try OR condition
+    let results = all.filter(b => words.every(w => matchWord(b, w)));
     if (results.length === 0 && words.length > 1) {
-      const orUrl = `https://data.cityofchicago.org/resource/xq83-jr8c.json?$where=${encodeURIComponent(orConditions)}&$limit=20&$order=${encodeURIComponent('data_year DESC')}`;
-      const orResponse = await fetchWithTimeout(orUrl, { timeout: 8000 });
-      if (orResponse.ok) {
-        const orData = await orResponse.json() as BenchmarkingData[];
-        orData.forEach((b) => {
-          if (!b.latitude && b.location?.latitude) b.latitude = b.location.latitude;
-          if (!b.longitude && b.location?.longitude) b.longitude = b.location.longitude;
-          
-          const key = `${b.property_name}-${b.address}`;
-          if (!unique.has(key) || (parseInt(b.data_year || '0') > parseInt(unique.get(key)!.data_year || '0'))) {
-            unique.set(key, b);
-          }
-        });
-        results = Array.from(unique.values());
-      }
-    }
-
-    // Try to geocode any results that are missing latitude/longitude
-    for (const b of results) {
-      if (!b.latitude || !b.longitude) {
-        try {
-          const geocodeUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(b.address + ', Chicago, IL')}&limit=1`;
-          const geoResponse = await fetchWithTimeout(geocodeUrl, { timeout: 3000 });
-          if (geoResponse.ok) {
-            const geoData = await geoResponse.json();
-            if (geoData && geoData.length > 0) {
-              b.latitude = geoData[0].lat;
-              b.longitude = geoData[0].lon;
-              console.log(`Geocoded ${b.address} to ${b.latitude}, ${b.longitude}`);
-            }
-          }
-        } catch (err) {
-          console.warn('Geocoding fallback failed for', b.address);
-        }
-      }
-    }
-
-    // If still no results in benchmarking data, try the general building footprints dataset to expand TAM
-    if (results.length === 0) {
-      const footprintUrl = `https://data.cityofchicago.org/resource/hz9b-7nh8.json?$where=${encodeURIComponent(`upper(address) like '%${upperQuery}%'`)}&$limit=5`;
-      const footprintResponse = await fetchWithTimeout(footprintUrl, { timeout: 8000 });
-      if (footprintResponse.ok) {
-        const footprintData = await footprintResponse.json();
-        results = footprintData.map((f: any) => ({
-          id: f.bldg_id || Math.random().toString(),
-          row_id: f.bldg_id || Math.random().toString(),
-          property_name: f.address || 'Unknown Building',
-          address: f.address || 'Unknown Address',
-          primary_property_type: 'Commercial / Mixed Use (Estimated)',
-          year_built: f.year_built || '1980',
-          gross_floor_area_buildings_sq_ft: f.bldg_sq_ft || f.sq_ft || '25000', // Estimate if missing
-          site_eui_kbtu_sq_ft: '0', // Will trigger EIA/NREL benchmarks
-          source_eui_kbtu_sq_ft: '0',
-          total_ghg_emissions_metric_tons_co2e: '0',
-          latitude: f.the_geom?.coordinates?.[0]?.[0]?.[0]?.[1]?.toString() || '',
-          longitude: f.the_geom?.coordinates?.[0]?.[0]?.[0]?.[0]?.toString() || '',
-          data_year: new Date().getFullYear().toString()
-        }));
-      }
+      results = all.filter(b => words.some(w => matchWord(b, w)));
     }
 
     // Sort results by relevance (number of matched words in property name or address)
@@ -558,7 +494,7 @@ export async function searchBuilding(query: string): Promise<BenchmarkingData[]>
       let bWordsMatched = 0;
       
       words.forEach((w, index) => {
-        const regex = new RegExp(`\\b${w}\\b`);
+        const regex = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
         let aMatched = false;
         let bMatched = false;
         
@@ -592,7 +528,7 @@ export async function searchBuilding(query: string): Promise<BenchmarkingData[]>
       return bScore - aScore;
     });
 
-    return results;
+    return results.slice(0, 20);
   } catch (error) {
     console.error('Error searching buildings:', error);
     return [];

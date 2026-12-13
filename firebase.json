@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-remixcivicenergy-ee22a08c-9ff7-4660-b89c-54e8498d7dbc",
+      "rules": "firestore.rules"
+    }
+  ]
+}

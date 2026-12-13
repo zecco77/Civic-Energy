@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Building2, MapPin, ArrowRight, Loader2, Zap } from 'lucide-react';
+import { Search, Building2, MapPin, ArrowRight, Loader2, Zap } from '../icons';
 import { searchBuilding, BenchmarkingData } from '../services/chicagoData';
 import { motion } from 'motion/react';
 
@@ -73,13 +73,13 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/50 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
             </span>
-            Chicago Commercial Buildings
+            Free insights
           </div>
           <h1 className="text-5xl md:text-7xl font-semibold tracking-tight text-primary">
-            Chicago's <span className="text-primary">Commercial Energy</span> Intelligence.
+            What is your building losing?
           </h1>
           <p className="text-xl text-primary/60 max-w-2xl mx-auto leading-relaxed">
-            The only platform that tells Chicago building owners exactly how much money they are losing to energy inefficiency today, using public benchmarking data.
+            Search any of the 3,852 Chicago buildings in the city's benchmarking data for free insights: yearly waste, how it compares with similar buildings, and what to fix first.
           </p>
         </div>
 
@@ -147,11 +147,7 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
                             {building.property_name || building.address}
                           </h3>
                           <p className="text-sm text-primary/60 mt-0.5">
-                            {[
-                              building.address,
-                              building.primary_property_type,
-                              building.gross_floor_area_buildings_sq_ft ? `${building.gross_floor_area_buildings_sq_ft} sq ft` : null
-                            ].filter(Boolean).join(' • ')}
+                            {building.address} • {building.primary_property_type} • {building.gross_floor_area_buildings_sq_ft} sq ft
                           </p>
                         </div>
                       </div>

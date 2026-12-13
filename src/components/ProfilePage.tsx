@@ -1,8 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { auth, db } from '../firebase';
-import { User, onAuthStateChanged, signOut } from 'firebase/auth';
-import { collection, query, where, getDocs, doc, deleteDoc, updateDoc, setDoc } from 'firebase/firestore';
+import { ProfileSettings, ProfileRecords } from './ProfileExtras';
+import { onSession, getProfile, listPortfolio, addPortfolio, updatePortfolio, deletePortfolio, signOutUser, mode } from '../lib/backend';
 import { 
   User as UserIcon, 
   LogOut, 
@@ -17,11 +16,13 @@ import {
   Zap,
   X,
   Edit2,
-  Trash2
-} from 'lucide-react';
+  Trash2,
+  FileText
+} from '../icons';
 import { cn } from '../lib/utils';
 import { formatCurrency } from '../services/financials';
 import { BenchmarkingData } from '../services/chicagoData';
+import { BrandSelect } from './Select';
 
 interface PortfolioItem {
   id: string;
@@ -46,11 +47,12 @@ interface ProfilePageProps {
 }
 
 export function ProfilePage({ onSelect }: ProfilePageProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<{ uid: string; displayName: string; email: string } | null>(null);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeNav, setActiveNav] = useState('portfolio');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PortfolioItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -65,19 +67,17 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
     energyScore: ''
   });
 
-  const fetchPortfolio = async (uid: string) => {
+  const fetchPortfolio = async (_uid: string) => {
     try {
-      const q = query(collection(db, 'portfolioBuildings'), where('uid', '==', uid));
-      const querySnapshot = await getDocs(q);
+      const records = await listPortfolio();
       const items: PortfolioItem[] = [];
-      querySnapshot.forEach((doc) => {
-        const data = doc.data();
+      records.forEach((data: any) => {
         items.push({
-          id: doc.id,
+          id: data.id,
           buildingId: data.buildingId,
           propertyName: data.customName || data.propertyName,
           address: data.address,
-          addedAt: data.createdAt,
+          addedAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
           energyScore: data.energyStarScore,
           type: data.propertyType,
           sqft: data.sqFt?.toString(),
@@ -87,25 +87,28 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
           }
         });
       });
-      setPortfolio(items);
+      setPortfolio(items.sort((a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
+
     } catch (error) {
-      console.error("Error fetching portfolio:", error);
+      console.error('Could not load portfolio:', error);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) {
-        setUser(currentUser);
-        fetchPortfolio(currentUser.uid);
+    const stop = onSession(async (s) => {
+      if (s) {
+        const profile = await getProfile().catch(() => null);
+        const name = profile ? `${profile.firstName || ''} ${profile.lastName || ''}`.trim() : '';
+        setUser({ uid: s.id, displayName: name || s.name, email: s.email });
+        fetchPortfolio(s.id);
       } else {
         navigate('/login');
       }
     });
 
-    return () => unsubscribe();
+    return () => stop();
   }, [navigate]);
 
   const stats = useMemo(() => {
@@ -121,7 +124,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
 
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
+      await signOutUser();
       navigate('/');
     } catch (err) {
       console.error("Failed to sign out:", err);
@@ -151,9 +154,9 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to remove this building from your portfolio?')) {
+    {
       try {
-        await deleteDoc(doc(db, 'portfolioBuildings', id));
+        await deletePortfolio(id);
         setPortfolio(prev => prev.filter(item => item.id !== id));
       } catch (error) {
         console.error("Error deleting building:", error);
@@ -179,8 +182,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
     if (!editingItem) return;
     setIsSubmitting(true);
     try {
-      const docRef = doc(db, 'portfolioBuildings', editingItem.id);
-      await updateDoc(docRef, {
+      await updatePortfolio(editingItem.id, {
         customName: formData.propertyName,
         address: formData.address,
         propertyType: formData.type,
@@ -205,31 +207,31 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
     if (!user) return;
     
     setIsSubmitting(true);
+    setAddError(null);
     try {
       const buildingId = `manual-${Date.now()}`;
       
-      const sqftNum = parseInt(formData.sqft.replace(/,/g, '')) || 0;
+      const sqftNum = parseInt(formData.sqft.toString().replace(/,/g, '')) || 0;
       // Rough estimation for savings potential based on sqft and type
       const estimatedSavings = sqftNum * 0.75; 
       const estimatedCost = sqftNum * 3.5;
 
-      const newDocRef = doc(collection(db, 'portfolioBuildings'));
       const newBuilding = {
-        uid: user.uid,
         buildingId: buildingId,
         propertyName: formData.propertyName,
         address: formData.address,
         propertyType: formData.type,
         sqFt: sqftNum,
         energyStarScore: parseInt(formData.energyScore) || 0,
-        createdAt: new Date().toISOString(),
         customName: formData.propertyName
       };
       
-      await setDoc(newDocRef, newBuilding);
+      let actualId = '';
+      
+      actualId = await addPortfolio(newBuilding);
 
       const newItem: PortfolioItem = {
-        id: newDocRef.id,
+        id: actualId,
         buildingId: buildingId,
         propertyName: formData.propertyName,
         address: formData.address,
@@ -240,14 +242,15 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
           savingsPotential: estimatedSavings,
           totalAnnualCost: estimatedCost
         },
-        addedAt: newBuilding.createdAt
+        addedAt: new Date().toISOString()
       };
 
       setPortfolio(prev => [newItem, ...prev]);
       setIsAddModalOpen(false);
       setFormData({ propertyName: '', address: '', type: 'Office', sqft: '', energyScore: '' });
-    } catch (error) {
-      console.error("Failed to add building", error);
+    } catch (error: any) {
+      console.error('Failed to add building:', error);
+      setAddError(error instanceof Error ? error.message : "An unknown error occurred");
     } finally {
       setIsSubmitting(false);
     }
@@ -269,9 +272,8 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
 
   const navItems = [
     { id: 'portfolio', label: 'My Portfolio', icon: LayoutDashboard },
-    { id: 'settings', label: 'Account Settings', icon: Settings },
-    { id: 'billing', label: 'Billing & Plans', icon: CreditCard },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'billing', label: 'Reports & agreements', icon: FileText },
+    { id: 'settings', label: 'Account settings', icon: Settings },
   ];
 
   const displayPortfolio = portfolio;
@@ -316,12 +318,13 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
 
               {/* Sign Out */}
               <div className="pt-6 mt-6 border-t border-black/5">
+                {mode() === 'claude' && <p className="text-xs text-primary/50 px-4 mb-3">Signed in with your Claude account. Your data is private to you.</p>}
                 <button
                   onClick={handleSignOut}
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-rose-500 hover:bg-rose-50 transition-colors"
                 >
                   <LogOut className="w-5 h-5" />
-                  Sign Out
+                  Sign out
                 </button>
               </div>
             </div>
@@ -434,113 +437,9 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
               </>
             )}
 
-            {activeNav === 'settings' && (
-              <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-8">
-                <h2 className="text-2xl font-bold text-primary mb-6">Account Settings</h2>
-                <div className="space-y-6 max-w-2xl">
-                  <div>
-                    <label className="block text-sm font-bold text-primary mb-2">Full Name</label>
-                    <input 
-                      type="text" 
-                      defaultValue={user.displayName || ''}
-                      className="w-full px-4 py-3 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-bold text-primary mb-2">Email Address</label>
-                    <input 
-                      type="email" 
-                      defaultValue={user.email || ''}
-                      disabled
-                      className="w-full px-4 py-3 rounded-xl border border-black/10 bg-black/5 text-primary/60 outline-none cursor-not-allowed"
-                    />
-                    <p className="text-xs text-primary/40 mt-2">Email address cannot be changed. Contact support for assistance.</p>
-                  </div>
-                  <div className="pt-4 flex gap-4">
-                    <button className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-black transition-colors">
-                      Save Changes
-                    </button>
-                    <button 
-                      onClick={() => navigate('/onboarding')}
-                      className="bg-accent text-white px-8 py-3 rounded-full font-bold hover:bg-accent-dark transition-colors"
-                    >
-                      Complete Onboarding
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+            {activeNav === 'settings' && <ProfileSettings email={user.email || ''} />}
 
-            {activeNav === 'billing' && (
-              <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-8">
-                <h2 className="text-2xl font-bold text-primary mb-6">Billing & Plans</h2>
-                <div className="bg-bg rounded-2xl p-6 mb-8 border border-black/5">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-lg font-bold text-primary">Free Plan</h3>
-                      <p className="text-primary/60 text-sm">Basic portfolio tracking and insights</p>
-                    </div>
-                    <span className="bg-primary/10 text-primary px-4 py-1.5 rounded-full text-sm font-bold">Active</span>
-                  </div>
-                  <div className="w-full bg-black/5 rounded-full h-2 mb-2">
-                    <div className="bg-primary h-2 rounded-full" style={{ width: '30%' }}></div>
-                  </div>
-                  <p className="text-sm text-primary/60">3 of 10 buildings tracked</p>
-                </div>
-
-                <h3 className="text-lg font-bold text-primary mb-4">Payment Methods</h3>
-                <div className="border border-black/10 rounded-2xl p-6 flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-8 bg-black/5 rounded flex items-center justify-center">
-                      <CreditCard className="w-5 h-5 text-primary/40" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-primary">No payment method added</p>
-                      <p className="text-sm text-primary/60">Add a card to upgrade your plan</p>
-                    </div>
-                  </div>
-                  <button className="text-primary font-bold text-sm hover:underline">Add Card</button>
-                </div>
-              </div>
-            )}
-
-            {activeNav === 'notifications' && (
-              <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-8">
-                <h2 className="text-2xl font-bold text-primary mb-6">Notifications</h2>
-                <div className="space-y-6 max-w-2xl">
-                  <div className="flex items-center justify-between py-4 border-b border-black/5">
-                    <div>
-                      <h3 className="font-bold text-primary">Monthly Portfolio Report</h3>
-                      <p className="text-sm text-primary/60">Receive a monthly summary of your portfolio's performance.</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" className="sr-only peer" defaultChecked />
-                      <div className="w-11 h-6 bg-black/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                    </label>
-                  </div>
-                  <div className="flex items-center justify-between py-4 border-b border-black/5">
-                    <div>
-                      <h3 className="font-bold text-primary">Compliance Alerts</h3>
-                      <p className="text-sm text-primary/60">Get notified about upcoming local law deadlines and requirements.</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" className="sr-only peer" defaultChecked />
-                      <div className="w-11 h-6 bg-black/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                    </label>
-                  </div>
-                  <div className="flex items-center justify-between py-4">
-                    <div>
-                      <h3 className="font-bold text-primary">New Feature Announcements</h3>
-                      <p className="text-sm text-primary/60">Updates on new tools and capabilities in Civic Energy.</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" className="sr-only peer" />
-                      <div className="w-11 h-6 bg-black/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )}
+            {activeNav === 'billing' && <ProfileRecords />}
           </main>
         </div>
       </div>
@@ -560,6 +459,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
             </div>
             
             <form onSubmit={handleAddBuilding} className="p-6 space-y-4">
+              {addError && <div className="p-3 bg-red-100 text-red-600 rounded-lg text-sm">{addError}</div>}
               <div>
                 <label className="block text-sm font-bold text-primary mb-1.5">Property Name</label>
                 <input 
@@ -587,7 +487,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
                 <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-primary mb-1.5">Property Type</label>
-                  <select 
+                  <BrandSelect 
                     value={formData.type}
                     onChange={(e) => setFormData({...formData, type: e.target.value})}
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all bg-white"
@@ -598,7 +498,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
                     <option value="Mixed Use">Mixed Use</option>
                     <option value="Industrial">Industrial</option>
                     <option value="Other">Other</option>
-                  </select>
+                  </BrandSelect>
                 </div>
                 
                 <div>
@@ -693,7 +593,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
                 <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-primary mb-1.5">Property Type</label>
-                  <select 
+                  <BrandSelect 
                     value={formData.type}
                     onChange={(e) => setFormData({...formData, type: e.target.value})}
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all bg-white"
@@ -704,7 +604,7 @@ export function ProfilePage({ onSelect }: ProfilePageProps) {
                     <option value="Mixed Use">Mixed Use</option>
                     <option value="Industrial">Industrial</option>
                     <option value="Other">Other</option>
-                  </select>
+                  </BrandSelect>
                 </div>
                 
                 <div>

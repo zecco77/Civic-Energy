@@ -1,15 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { UploadCloud, FileText, CheckCircle2, AlertCircle, Loader2, TrendingUp, DollarSign, Zap, Calendar, Building2, ArrowRight, BarChart3, Database, Pencil, Trash2, X, Check, Filter } from 'lucide-react';
+import { UploadCloud, FileText, CheckCircle2, AlertCircle, Loader2, TrendingUp, DollarSign, Zap, Calendar, Building2, ArrowRight, BarChart3, Database, Pencil, Trash2, X, Check, Filter } from '../icons';
 import { motion } from 'motion/react';
 import { formatCurrency } from '../services/financials';
 import { MetricTooltip } from './Dashboard';
-import { GoogleGenAI, Type } from '@google/genai';
+import { readBill } from '../lib/billReader';
+import { BrandSelect } from './Select';
 
 interface BillData {
   totalCost: number;
   usageKwh: number;
   billingPeriod: string;
   provider: string;
+  unit?: 'kWh' | 'therms';
 }
 
 interface BillUploadProps {
@@ -123,98 +125,42 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      await processFile(e.dataTransfer.files[0]);
-    }
+    for (const f of Array.from(e.dataTransfer.files || [])) await processFile(f);
   };
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
-    if (e.target.files && e.target.files[0]) {
-      await processFile(e.target.files[0]);
-    }
+    const files = Array.from(e.target.files || []);
+    for (const f of files) await processFile(f);
+    e.target.value = '';
   };
 
+  const [readNote, setReadNote] = useState('');
   const processFile = async (file: File) => {
-    setStatus('uploading');
-    setErrorMsg('');
+    if (file.size > 10 * 1024 * 1024) { setErrorMsg('That file is over 10 MB. Upload a smaller PDF or photo.'); setStatus('error'); return; }
+    setStatus('processing');
+    setErrorMsg(''); setReadNote('');
     setRefinedFinancials(null);
-    
-    try {
-      // Simulate upload delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      setStatus('processing');
-
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const base64Data = (reader.result as string).split(',')[1];
-        const mimeType = file.type;
-
-        try {
-          const apiKey = process.env.GEMINI_API_KEY;
-          if (!apiKey) {
-            throw new Error("No API key");
-          }
-
-          const ai = new GoogleGenAI({ apiKey });
-          const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
-            contents: [
-              {
-                inlineData: {
-                  data: base64Data,
-                  mimeType: mimeType
-                }
-              },
-              "Extract the following information from this utility bill: total cost, usage in kWh (or Therms if it's a gas bill), billing period, and provider name (e.g. ComEd, Peoples Gas). Return as JSON."
-            ],
-            config: {
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  totalCost: { type: Type.NUMBER, description: "Total amount due or cost" },
-                  usageKwh: { type: Type.NUMBER, description: "Total usage in kWh or Therms" },
-                  billingPeriod: { type: Type.STRING, description: "Billing period dates or month/year" },
-                  provider: { type: Type.STRING, description: "Utility provider name (e.g. ComEd, Peoples Gas, Chicago Water)" }
-                },
-                required: ["totalCost", "usageKwh", "billingPeriod", "provider"]
-              }
-            }
-          });
-
-          const data = JSON.parse(response.text || '{}');
-          handleExtractedData(data);
-        } catch (err) {
-          console.error("OCR Error:", err);
-          // Fallback to mock data if API fails or no key
-          await new Promise(resolve => setTimeout(resolve, 2000));
-          
-          const currentCount = historicalBillsRef.current.length;
-          const date = new Date();
-          date.setMonth(date.getMonth() - currentCount % 12);
-          const monthName = date.toLocaleString('default', { month: 'long', year: 'numeric' });
-          const variation = 1 + (Math.random() * 0.3 - 0.15); // +/- 15%
-          
-          let provider = "ComEd";
-          const lowerName = file.name.toLowerCase();
-          if (lowerName.includes('gas') || lowerName.includes('people')) provider = "Peoples Gas";
-          else if (lowerName.includes('water')) provider = "Chicago Water";
-
-          const mockData = {
-            totalCost: (currentFinancials.totalAnnualCost / 12) * variation,
-            usageKwh: 42500 * variation,
-            billingPeriod: monthName,
-            provider: provider
-          };
-          handleExtractedData(mockData);
-        }
-      };
-    } catch (err) {
+    const res = await readBill(file);
+    if (!res.ok) {
+      setErrorMsg((res as any).message);
+      setManualInputMode(true);
       setStatus('error');
-      setErrorMsg('Failed to process the file. Please try again.');
+      return;
     }
+    const label = (ym: string) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }); };
+    const read: BillData[] = (res as any).bills.map((x) => ({ totalCost: x.totalCost, usageKwh: x.usage, unit: x.unit, billingPeriod: label(x.billingPeriod), provider: x.provider }));
+    // newest first, and skip a period and service that is already in the list
+    const have = new Set(historicalBillsRef.current.map((h) => `${h.billingPeriod}|${h.unit || 'kWh'}|${h.provider}`));
+    const fresh = read.filter((x) => !have.has(`${x.billingPeriod}|${x.unit}|${x.provider}`));
+    const sorted = [...fresh].sort((p, q) => new Date(q.billingPeriod).getTime() - new Date(p.billingPeriod).getTime());
+    if (!sorted.length) { setReadNote('These bills are already in your list.'); setStatus('completed'); return; }
+    setReadNote(`Read ${sorted.length} ${sorted.length === 1 ? 'bill' : 'bills'} from ${file.name}.${(res as any).note ? ` ${(res as any).note}` : ''}`);
+    const updated = [...sorted, ...historicalBillsRef.current];
+    setExtractedData(sorted[0]);
+    setHistoricalBills(updated);
+    setStatus('completed');
+    recalculateFinancials(updated);
   };
 
   const recalculateFinancials = (bills: BillData[], baseBillingPeriod?: string) => {
@@ -230,10 +176,11 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
       costByMonth[bill.billingPeriod] = (costByMonth[bill.billingPeriod] || 0) + bill.totalCost;
     });
 
-    const targetPeriod = baseBillingPeriod || bills[0].billingPeriod;
-    const latestMonthlyCost = costByMonth[targetPeriod] || 0;
+    // Use up to the latest 12 months on file. A full year is exact; fewer months are averaged and scaled.
+    const months = Object.keys(costByMonth).sort((p, q) => new Date(q).getTime() - new Date(p).getTime()).slice(0, 12);
+    const annualizedCost = months.length >= 12 ? months.reduce((t, m) => t + costByMonth[m], 0) : (months.reduce((t, m) => t + costByMonth[m], 0) / Math.max(1, months.length)) * 12;
+    const scaleFactor = currentFinancials.totalAnnualCost > 0 ? annualizedCost / currentFinancials.totalAnnualCost : 1;
 
-    const annualizedCost = latestMonthlyCost * 12;
     const savingsPercentage = currentFinancials.savingsPotentialPercentage / 100;
     const newSavingsPotential = annualizedCost * savingsPercentage;
     const newIncreasedNOI = newSavingsPotential;
@@ -247,9 +194,16 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
       increasedBuildingValue: newIncreasedBuildingValue,
       monthlyLoss: newSavingsPotential / 12,
       dailyLoss: newSavingsPotential / 365,
-      estimatedWastedEnergy: newSavingsPotential,
+      estimatedWastedEnergy: newSavingsPotential / 0.8, // Reverse of the * 0.8 rule
+      diagnostics: {
+        hvac: currentFinancials.diagnostics.hvac * scaleFactor,
+        envelope: currentFinancials.diagnostics.envelope * scaleFactor,
+        lighting: currentFinancials.diagnostics.lighting * scaleFactor,
+        peakDemand: currentFinancials.diagnostics.peakDemand * scaleFactor,
+        plugLoad: currentFinancials.diagnostics.plugLoad * scaleFactor,
+      },
       isRefined: true,
-      confidenceScore: bills.length >= 3 ? 'High' : 'Medium'
+      confidenceScore: months.length >= 12 ? 'High' : 'Medium', monthsOnFile: months.length
     };
 
     setRefinedFinancials(refined);
@@ -293,11 +247,12 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-3xl p-8 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
-        <div className="max-w-3xl mb-8">
-          <h3 className="text-2xl font-semibold text-primary tracking-tight mb-2">Bill & Utility Upload</h3>
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-black/[0.06]">
+        <div className="max-w-3xl mb-6">
+          <p className="font-geist-mono text-[10px] uppercase tracking-[0.2em] text-primary/50 mb-2">Your bills</p>
+          <h3 className="font-geist text-xl text-primary tracking-tight mb-1.5">Upload 12 months of bills to set the baseline</h3>
           <p className="text-primary/60">
-            Upload your real bills to unlock more accurate savings and financial insights. Our system automatically extracts key data using AI to validate and refine your building's energy estimates.
+            Each bill replaces an estimate with a real number: your actual rates, your actual use, and the baseline every future month is measured against. Prefer typing? Enter the totals by hand.
           </p>
         </div>
 
@@ -318,7 +273,8 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                 ref={fileInputRef}
                 type="file" 
                 className="hidden" 
-                accept=".pdf,image/*,.csv"
+                accept=".pdf,image/*,.csv,.txt,.xml"
+                multiple
                 onChange={handleChange}
               />
               
@@ -328,40 +284,40 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                     <UploadCloud className="w-8 h-8 text-primary/60" />
                   </div>
                   <p className="text-primary font-medium mb-1">Click to upload or drag and drop</p>
-                  <p className="text-sm text-primary/50">PDF, PNG, JPG, or CSV (max. 10MB)</p>
+                  <p className="text-sm text-primary/50">PDF, photo or CSV export · several at once is fine</p>
                   {status === 'error' && (
-                    <p className="text-sm text-rose-500 mt-4 flex items-center gap-1">
+                    <p className="text-sm text-[#B76E00] mt-4 flex items-center gap-1.5 justify-center">
                       <AlertCircle className="w-4 h-4" /> {errorMsg}
                     </p>
                   )}
                 </div>
               ) : status === 'uploading' ? (
                 <div className="flex flex-col items-center py-4">
-                  <Loader2 className="w-10 h-10 text-accent animate-spin mb-4" />
+                  <Loader2 className="w-10 h-10 text-primary/60 animate-spin mb-4" />
                   <p className="text-primary font-medium">Uploading document...</p>
                 </div>
               ) : status === 'processing' ? (
                 <div className="flex flex-col items-center py-4">
                   <div className="relative w-10 h-10 mb-4">
-                    <Loader2 className="w-10 h-10 text-accent animate-spin absolute inset-0" />
+                    <Loader2 className="w-10 h-10 text-primary/60 animate-spin absolute inset-0" />
                     <FileText className="w-5 h-5 text-primary absolute inset-0 m-auto" />
                   </div>
-                  <p className="text-primary font-medium">Extracting data with AI...</p>
-                  <p className="text-sm text-primary/50 mt-1">Parsing costs, usage, and provider info</p>
+                  <p className="text-primary font-medium">Reading your bill...</p>
+                  <p className="text-sm text-primary/50 mt-1">Finding the period, charges and usage. This takes a few seconds.</p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center py-4">
-                  <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                  <div className="w-16 h-16 bg-primary/[0.05] rounded-full flex items-center justify-center mb-4">
+                    <CheckCircle2 className="w-8 h-8 text-[#4F8A5B]" />
                   </div>
-                  <p className="text-primary font-medium mb-1">Upload Complete</p>
-                  <p className="text-sm text-primary/50">Data successfully extracted and verified</p>
+                  <p className="text-primary font-medium mb-1">Bill read</p>
+                  <p className="text-sm text-primary/50">{readNote || 'Check the figures below and edit any that look wrong.'}</p>
                   <button 
                     onClick={(e) => {
                       e.stopPropagation();
                       setStatus('idle');
                     }}
-                    className="mt-4 text-sm text-accent hover:text-accent-dark font-medium"
+                    className="mt-4 text-sm text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary font-medium"
                   >
                     Upload another bill
                   </button>
@@ -370,13 +326,13 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
             </div>
 
             {/* Manual Input Option */}
-            {status === 'idle' && (
+            {(status === 'idle' || status === 'error') && (
               <div className="mt-6">
                 <button 
                   onClick={() => setManualInputMode(!manualInputMode)}
-                  className="text-sm text-accent hover:text-accent-dark font-medium flex items-center gap-1"
+                  className="text-sm text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary font-medium flex items-center gap-1"
                 >
-                  {manualInputMode ? 'Hide manual entry' : 'Prefer to enter data manually?'}
+                  {manualInputMode ? 'Hide manual entry' : 'Enter bill totals by hand'}
                 </button>
                 
                 {manualInputMode && (
@@ -392,7 +348,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                         type="month" 
                         value={manualBillingPeriod}
                         onChange={(e) => setManualBillingPeriod(e.target.value)}
-                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-accent focus:ring-1 focus:ring-accent outline-none"
+                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-primary/40 focus:ring-1 focus:ring-primary/20 outline-none"
                         required
                       />
                     </div>
@@ -402,18 +358,18 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                         type="number" 
                         value={manualCost}
                         onChange={(e) => setManualCost(e.target.value)}
-                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-accent focus:ring-1 focus:ring-accent outline-none"
+                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-primary/40 focus:ring-1 focus:ring-primary/20 outline-none"
                         placeholder="e.g. 1500"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-primary/70 mb-1">Total Usage (kWh)</label>
+                      <label className="block text-sm font-medium text-primary/70 mb-1">Total usage (kWh, or therms for gas)</label>
                       <input 
                         type="number" 
                         value={manualUsage}
                         onChange={(e) => setManualUsage(e.target.value)}
-                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-accent focus:ring-1 focus:ring-accent outline-none"
+                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-primary/40 focus:ring-1 focus:ring-primary/20 outline-none"
                         placeholder="e.g. 12000"
                         required
                       />
@@ -424,16 +380,16 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                         type="text" 
                         value={manualProvider}
                         onChange={(e) => setManualProvider(e.target.value)}
-                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-accent focus:ring-1 focus:ring-accent outline-none"
+                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-primary/40 focus:ring-1 focus:ring-primary/20 outline-none"
                         placeholder="e.g. ComEd"
                       />
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-primary/70 mb-1">HVAC Type (Optional)</label>
-                      <select 
+                      <BrandSelect 
                         value={manualHvacType}
                         onChange={(e) => setManualHvacType(e.target.value)}
-                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-accent focus:ring-1 focus:ring-accent outline-none bg-white"
+                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-primary/40 focus:ring-1 focus:ring-primary/20 outline-none bg-white"
                       >
                         <option value="">Select HVAC Type</option>
                         <option value="rtu">Rooftop Units (RTU)</option>
@@ -442,7 +398,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                         <option value="heat_pump">Heat Pump</option>
                         <option value="split_system">Split System</option>
                         <option value="other">Other</option>
-                      </select>
+                      </BrandSelect>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-primary/70 mb-1">Occupancy (Optional)</label>
@@ -450,7 +406,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                         type="number" 
                         value={manualOccupancy}
                         onChange={(e) => setManualOccupancy(e.target.value)}
-                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-accent focus:ring-1 focus:ring-accent outline-none"
+                        className="w-full px-4 py-2 rounded-xl border border-black/10 focus:border-primary/40 focus:ring-1 focus:ring-primary/20 outline-none"
                         placeholder="e.g. 150 (Number of people)"
                       />
                     </div>
@@ -475,11 +431,10 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="font-medium text-primary flex items-center gap-2">
                     <FileText className="w-4 h-4 text-primary/60" />
-                    Extracted Bill Data
+                    From your bill
                   </h4>
-                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-full flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> 98% Confidence
-                  </span>
+                  <span className="text-[11px] text-primary/55 whitespace-nowrap">Edit below if anything is off</span>
+                  
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -492,7 +447,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                   </div>
                   <div>
                     <p className="text-xs text-primary/50 mb-1">Usage</p>
-                    <p className="font-medium text-primary">{extractedData.usageKwh.toLocaleString()} kWh</p>
+                    <p className="font-medium text-primary">{extractedData.usageKwh.toLocaleString()} {extractedData.unit || 'kWh'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-primary/50 mb-1">Total Cost</p>
@@ -506,8 +461,8 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
           {/* Before vs After Analysis */}
           <div>
             <h4 className="font-medium text-primary mb-4 flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-accent" />
-              Financial Impact Analysis
+              <TrendingUp className="w-4 h-4 text-primary/50" />
+              What your bills change
             </h4>
             
             {!refinedFinancials ? (
@@ -515,7 +470,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                 <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm mb-4">
                   <BarChart3 className="w-6 h-6 text-primary/30" />
                 </div>
-                <p className="text-primary/60 font-medium">Awaiting Bill Data</p>
+                <p className="text-primary/60 font-medium">No bills yet</p>
                 <p className="text-sm text-primary/40 mt-2 max-w-xs">
                   Upload a bill to see how real data refines your savings potential and building value.
                 </p>
@@ -542,35 +497,35 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                     </div>
                   </div>
                   
-                  <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4">
-                    <p className="text-xs font-medium text-emerald-800 mb-2 uppercase tracking-wider flex items-center gap-1">
+                  <div className="bg-primary/[0.05] border border-black/[0.06] rounded-2xl p-4">
+                    <p className="text-xs font-medium text-[#4F8A5B] mb-2 uppercase tracking-wider flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> Refined Data
                     </p>
                     <div className="space-y-3">
                       <div>
-                        <MetricTooltip title="Annual Energy Cost" tooltip="The refined calculation of your annual energy spend based on actual bill data." titleClassName="text-xs text-emerald-700/70" align="left" className="mb-0" />
-                        <p className="text-xl font-bold text-emerald-700">{formatCurrency(refinedFinancials.totalAnnualCost)}</p>
+                        <MetricTooltip title="Annual Energy Cost" tooltip="The refined calculation of your annual energy spend based on actual bill data." titleClassName="text-xs text-primary/70" align="left" className="mb-0" />
+                        <p className="text-xl font-bold text-primary">{formatCurrency(refinedFinancials.totalAnnualCost)}</p>
                       </div>
                       <div>
-                        <MetricTooltip title="NOI Impact" tooltip="The refined projected increase to Net Operating Income from achieving energy efficiency." titleClassName="text-xs text-emerald-700/70" align="left" className="mb-0" />
-                        <p className="text-xl font-bold text-emerald-700">{formatCurrency(refinedFinancials.increasedNOI)}</p>
+                        <MetricTooltip title="NOI Impact" tooltip="The refined projected increase to Net Operating Income from achieving energy efficiency." titleClassName="text-xs text-primary/70" align="left" className="mb-0" />
+                        <p className="text-xl font-bold text-primary">{formatCurrency(refinedFinancials.increasedNOI)}</p>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5">
+                <div className="bg-[#F6F5EC] border border-black/[0.06] rounded-2xl p-5">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-                      <Building2 className="w-5 h-5 text-blue-600" />
+                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0">
+                      <Building2 className="w-5 h-5 text-primary/50" />
                     </div>
                     <div>
-                      <MetricTooltip title="Updated Building Value Increase" tooltip="The estimated increase in building asset value based on refined NOI." titleClassName="text-sm text-blue-800 font-medium" align="left" className="mb-0" />
+                      <MetricTooltip title="Updated Building Value Increase" tooltip="The estimated increase in building asset value based on refined NOI." titleClassName="text-sm text-primary font-medium" align="left" className="mb-0" />
                       <div className="flex items-baseline gap-2 mt-1">
-                        <p className="text-2xl font-bold text-blue-700">{formatCurrency(refinedFinancials.increasedBuildingValue)}</p>
-                        <p className="text-sm text-blue-600 line-through">{formatCurrency(currentFinancials.increasedBuildingValue)}</p>
+                        <p className="text-2xl font-bold text-primary">{formatCurrency(refinedFinancials.increasedBuildingValue)}</p>
+                        <p className="text-sm text-primary/50 line-through">{formatCurrency(currentFinancials.increasedBuildingValue)}</p>
                       </div>
-                      <p className="text-xs text-blue-700/70 mt-2">
+                      <p className="text-xs text-primary/70 mt-2">
                         Based on your actual utility rates, your potential asset value increase is {refinedFinancials.increasedBuildingValue > currentFinancials.increasedBuildingValue ? 'higher' : 'lower'} than the initial benchmark estimate.
                       </p>
                     </div>
@@ -587,35 +542,35 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-3xl p-8 shadow-[0_2px_10px_rgba(0,0,0,0.04)]"
+          className="bg-white rounded-2xl p-5 sm:p-6 border border-black/[0.06]"
         >
           <div className="flex items-center justify-between mb-6">
             <h4 className="font-medium text-primary text-lg">Historical Bills & Trend Analysis</h4>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <Filter className="w-4 h-4 text-primary/40" />
-                <select
+                <BrandSelect
                   value={selectedYear}
                   onChange={(e) => {
                     setSelectedYear(e.target.value);
                     setSelectedMonth('all');
                   }}
-                  className="bg-transparent text-sm font-medium text-accent hover:text-accent-dark outline-none cursor-pointer p-0 m-0 border-none appearance-none"
+                  className="bg-transparent text-sm font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary outline-none cursor-pointer p-0 m-0 border-none appearance-none"
                   style={{ paddingRight: '0.5rem' }}
                 >
                   <option value="all">All Years</option>
                   {availableYears.map(year => (
                     <option key={year} value={year}>{year}</option>
                   ))}
-                </select>
+                </BrandSelect>
               </div>
 
               {selectedYear !== 'all' && (
                 <div className="flex items-center gap-2">
-                  <select
+                  <BrandSelect
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="bg-transparent text-sm font-medium text-accent hover:text-accent-dark outline-none cursor-pointer p-0 m-0 border-none appearance-none"
+                    className="bg-transparent text-sm font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary outline-none cursor-pointer p-0 m-0 border-none appearance-none"
                     style={{ paddingRight: '0.25rem' }}
                   >
                     <option value="all">All Months</option>
@@ -631,7 +586,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                     <option value="9">October</option>
                     <option value="10">November</option>
                     <option value="11">December</option>
-                  </select>
+                  </BrandSelect>
                 </div>
               )}
             </div>
@@ -643,7 +598,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                 <tr className="border-b border-black/5">
                   <th className="pb-3 text-sm font-medium text-primary/60">Billing Period</th>
                   <th className="pb-3 text-sm font-medium text-primary/60">Provider</th>
-                  <th className="pb-3 text-sm font-medium text-primary/60 text-right">Usage (kWh)</th>
+                  <th className="pb-3 text-sm font-medium text-primary/60 text-right">Usage</th>
                   <th className="pb-3 text-sm font-medium text-primary/60 text-right">Total Cost</th>
                   <th className="pb-3 text-sm font-medium text-primary/60 text-center">Status</th>
                   <th className="pb-3 text-sm font-medium text-primary/60 text-right">Actions</th>
@@ -671,7 +626,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                             type="text" 
                             value={editForm?.billingPeriod || ''} 
                             onChange={(e) => setEditForm(prev => prev ? {...prev, billingPeriod: e.target.value} : null)}
-                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-accent outline-none bg-transparent"
+                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-primary/40 outline-none bg-transparent"
                           />
                         </td>
                         <td className="py-2 px-2" onClick={(e) => e.stopPropagation()}>
@@ -679,7 +634,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                             type="text" 
                             value={editForm?.provider || ''} 
                             onChange={(e) => setEditForm(prev => prev ? {...prev, provider: e.target.value} : null)}
-                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-accent outline-none bg-transparent"
+                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-primary/40 outline-none bg-transparent"
                           />
                         </td>
                         <td className="py-2 px-2" onClick={(e) => e.stopPropagation()}>
@@ -687,7 +642,7 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                             type="number" 
                             value={editForm?.usageKwh || ''} 
                             onChange={(e) => setEditForm(prev => prev ? {...prev, usageKwh: parseFloat(e.target.value) || 0} : null)}
-                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-accent outline-none bg-transparent text-right"
+                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-primary/40 outline-none bg-transparent text-right"
                           />
                         </td>
                         <td className="py-2 px-2" onClick={(e) => e.stopPropagation()}>
@@ -695,13 +650,13 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                             type="number" 
                             value={editForm?.totalCost || ''} 
                             onChange={(e) => setEditForm(prev => prev ? {...prev, totalCost: parseFloat(e.target.value) || 0} : null)}
-                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-accent outline-none bg-transparent text-right"
+                            className="w-full px-2 py-1 text-sm border-b border-black/10 focus:border-primary/40 outline-none bg-transparent text-right"
                           />
                         </td>
                         <td className="py-2 text-center text-sm text-primary/50" onClick={(e) => e.stopPropagation()}>Editing</td>
                         <td className="py-2 text-right px-2" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
-                            <button onClick={(e) => { e.stopPropagation(); handleSaveEdit(idx); }} className="p-1 px-2 text-emerald-600 hover:bg-emerald-50 rounded border border-transparent hover:border-emerald-200 transition-colors"><Check className="w-4 h-4" /></button>
+                            <button onClick={(e) => { e.stopPropagation(); handleSaveEdit(idx); }} className="p-1 px-2 text-[#4F8A5B] hover:bg-primary/[0.05] rounded border border-transparent hover:border-black/10 transition-colors"><Check className="w-4 h-4" /></button>
                             <button onClick={(e) => { e.stopPropagation(); handleCancelEdit(); }} className="p-1 px-2 text-rose-500 hover:bg-rose-50 rounded border border-transparent hover:border-rose-200 transition-colors"><X className="w-4 h-4" /></button>
                           </div>
                         </td>
@@ -710,16 +665,16 @@ export function BillUpload({ currentFinancials, onRefinedData, buildingId }: Bil
                       <>
                         <td className="py-4 text-sm font-medium text-primary px-2">{bill.billingPeriod}</td>
                         <td className="py-4 text-sm text-primary/70 px-2">{bill.provider}</td>
-                        <td className="py-4 text-sm text-primary/70 text-right px-2">{bill.usageKwh.toLocaleString()}</td>
+                        <td className="py-4 text-sm text-primary/70 text-right px-2">{bill.usageKwh.toLocaleString()} {bill.unit || 'kWh'}</td>
                         <td className="py-4 text-sm font-medium text-primary text-right px-2">{formatCurrency(bill.totalCost)}</td>
                         <td className="py-4 text-center px-2">
-                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-600 text-xs font-medium rounded-full">
-                            <CheckCircle2 className="w-3 h-3" /> Verified
+                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-primary/[0.06] text-primary/70 text-xs font-medium rounded-full">
+                            <FileText className="w-3 h-3" /> {bill.provider === 'Unknown' || !bill.unit ? 'Entered' : 'From bill'}
                           </span>
                         </td>
                         <td className="py-4 text-right px-2" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1 transition-opacity">
-                            <button onClick={(e) => { e.stopPropagation(); handleEdit(idx, bill); }} className="p-1.5 text-primary/40 hover:text-accent hover:bg-accent/10 rounded transition-colors" title="Edit">
+                            <button onClick={(e) => { e.stopPropagation(); handleEdit(idx, bill); }} className="p-1.5 text-primary/40 hover:text-primary hover:bg-primary/5 rounded transition-colors" title="Edit">
                               <Pencil className="w-4 h-4" />
                             </button>
                             <button onClick={(e) => { e.stopPropagation(); handleDelete(idx); }} className="p-1.5 text-primary/40 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors" title="Delete">

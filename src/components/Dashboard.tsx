@@ -30,7 +30,7 @@ import {
   Brain,
   Target,
   Lightbulb,
-} from "lucide-react";
+} from "../icons";
 import {
   PieChart,
   Pie,
@@ -44,25 +44,16 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { BenchmarkingData } from "../services/chicagoData";
+import { BenchmarkingData, BuildingPermit, getBuildingPermits } from "../services/chicagoData";
 import { calculateFinancials, formatCurrency } from "../services/financials";
 import { cn } from "../lib/utils";
-import { auth, db } from "../firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import {
-  collection,
-  doc,
-  setDoc,
-  deleteDoc,
-  getDoc,
-  query,
-  where,
-  getDocs,
-} from "firebase/firestore";
+import { onSession, findPortfolio, addPortfolio, deletePortfolio, Session } from '../lib/backend';
 
 import { NeighborhoodMap } from "./NeighborhoodMap";
 import { BuildingExplorer } from "./BuildingExplorer";
 import { BillUpload } from "./BillUpload";
+import { QuoteRequest } from "./QuoteRequest";
+import { CONTRACTOR_DIRECTORY, ACTION_ROUTING, quoteRequestText, LICENSE_LOOKUP_URL } from "../data/contractors";
 
 interface DashboardProps {
   building: BenchmarkingData;
@@ -127,6 +118,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
   const [activeContractorCategory, setActiveContractorCategory] =
     useState("All");
   const [acceptedBid, setAcceptedBid] = useState<number | null>(null);
+  const [quoteFor, setQuoteFor] = useState<{ text: string; name?: string; link?: string; title?: string; subject?: string; shareOnly?: boolean } | null>(null);
   const [expandedBid, setExpandedBid] = useState<number | null>(null);
   const [isRequestingBids, setIsRequestingBids] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -136,14 +128,31 @@ export function Dashboard({ building, onBack }: DashboardProps) {
   const [selectedActions, setSelectedActions] = useState<number[]>([0, 1, 2]); // Default all selected
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isBillUploadPageOpen, setIsBillUploadPageOpen] = useState(false);
+  const [sessionUser, setSessionUser] = useState<Session | null>(null);
   const [isInPortfolio, setIsInPortfolio] = useState(false);
   const [portfolioDocId, setPortfolioDocId] = useState<string | null>(null);
   const [isTracking, setIsTracking] = useState(false);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
+  const [allPermits, setAllPermits] = useState<BuildingPermit[]>([]);
+  const [isPermitLoading, setIsPermitLoading] = useState(true);
   const [refinedFinancials, setRefinedFinancials] = useState<any>(() => {
     const saved = localStorage.getItem(`refined_${building.id}`);
     return saved ? JSON.parse(saved) : null;
   });
+
+  useEffect(() => {
+    let active = true;
+    const fetchPermit = async () => {
+      setIsPermitLoading(true);
+      const permits = await getBuildingPermits(building.address, 50);
+      if (active) {
+        setAllPermits(permits);
+        setIsPermitLoading(false);
+      }
+    };
+    fetchPermit();
+    return () => { active = false; };
+  }, [building.address]);
 
   useEffect(() => {
     if (refinedFinancials) {
@@ -154,7 +163,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
     }
   }, [refinedFinancials, building.id]);
 
-  const baseFinancials = calculateFinancials(building);
+  const baseFinancials = calculateFinancials(building, allPermits);
   const financials = refinedFinancials || baseFinancials;
   const buildingSize = parseFloat(
     building.gross_floor_area_buildings_sq_ft || "0",
@@ -172,29 +181,16 @@ export function Dashboard({ building, onBack }: DashboardProps) {
   const confidenceScore = refinedFinancials?.confidenceScore || "Medium";
 
   useEffect(() => {
-    const checkPortfolio = async (uid: string) => {
-      try {
-        const q = query(
-          collection(db, "portfolioBuildings"),
-          where("uid", "==", uid),
-          where("buildingId", "==", building.id),
-        );
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-          setIsInPortfolio(true);
-          setPortfolioDocId(querySnapshot.docs[0].id);
-        } else {
-          setIsInPortfolio(false);
-          setPortfolioDocId(null);
+    const stopSession = onSession(async (s) => {
+      setSessionUser(s);
+      if (s) {
+        try {
+          const found = await findPortfolio(building.id);
+          setIsInPortfolio(!!found);
+          setPortfolioDocId(found);
+        } catch (error) {
+          console.warn("Could not check portfolio:", error);
         }
-      } catch (error) {
-        console.error("Error checking portfolio:", error);
-      }
-    };
-
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        checkPortfolio(user.uid);
         setIsTracking(false);
       } else {
         setIsInPortfolio(false);
@@ -202,11 +198,11 @@ export function Dashboard({ building, onBack }: DashboardProps) {
       }
     });
 
-    return () => unsubscribe();
+    return () => stopSession();
   }, [building.id]);
 
   const handleAddToPortfolio = async () => {
-    if (!auth.currentUser) {
+    if (!sessionUser) {
       navigate("/login", { state: { from: "/dashboard" } });
       return;
     }
@@ -214,13 +210,11 @@ export function Dashboard({ building, onBack }: DashboardProps) {
     setLoadingAction("portfolio");
     try {
       if (isInPortfolio && portfolioDocId) {
-        await deleteDoc(doc(db, "portfolioBuildings", portfolioDocId));
+        await deletePortfolio(portfolioDocId);
         setIsInPortfolio(false);
         setPortfolioDocId(null);
       } else {
-        const newDocRef = doc(collection(db, "portfolioBuildings"));
-        await setDoc(newDocRef, {
-          uid: auth.currentUser.uid,
+        const newId = await addPortfolio({
           buildingId: building.id,
           propertyName: building.property_name || "",
           address: building.address || "",
@@ -228,24 +222,23 @@ export function Dashboard({ building, onBack }: DashboardProps) {
           sqFt: parseFloat(building.gross_floor_area_buildings_sq_ft || "0"),
           yearBuilt: parseInt(building.year_built || "0", 10),
           energyStarScore: parseFloat(building.energy_star_score || "0"),
-          ghgEmissions: parseFloat(
-            building.total_ghg_emissions_metric_tons_co2e || "0",
-          ),
+          ghgEmissions: parseFloat(building.total_ghg_emissions_metric_tons_co2e || "0"),
           customName: building.property_name || building.address,
-          createdAt: new Date().toISOString(),
+          latitude: building.latitude || "",
+          longitude: building.longitude || "",
         });
         setIsInPortfolio(true);
-        setPortfolioDocId(newDocRef.id);
+        setPortfolioDocId(newId);
       }
     } catch (error) {
-      console.error("Error adding to portfolio:", error);
+      console.error("Could not update portfolio:", error);
     } finally {
       setLoadingAction(null);
     }
   };
 
   const handleToggleTracking = async () => {
-    if (!auth.currentUser) {
+    if (!sessionUser) {
       navigate("/login", { state: { from: "/dashboard" } });
       return;
     }
@@ -274,38 +267,38 @@ export function Dashboard({ building, onBack }: DashboardProps) {
 
   const actionsData = [
     {
-      savings: financials.savingsPotential * 0.15,
-      cost: financials.savingsPotential * 0.15 * 2.0,
+      savings: financials.diagnostics.lighting * 0.8,
+      cost: financials.diagnostics.lighting * 0.8 * 2.0,
       paybackMonths: 24,
       roi: 50,
     },
     {
-      savings: financials.savingsPotential * 0.2,
-      cost: financials.savingsPotential * 0.2 * 3.5,
+      savings: financials.diagnostics.hvac * 0.8 * 0.5,
+      cost: financials.diagnostics.hvac * 0.8 * 0.5 * 3.5,
       paybackMonths: 42,
       roi: 28,
     },
     {
-      savings: financials.savingsPotential * 0.1,
-      cost: financials.savingsPotential * 0.1 * 5.0,
+      savings: financials.diagnostics.envelope * 0.8,
+      cost: financials.diagnostics.envelope * 0.8 * 5.0,
       paybackMonths: 60,
       roi: 20,
     },
     {
-      savings: financials.savingsPotential * 0.25,
-      cost: financials.savingsPotential * 0.25 * 3.0,
+      savings: financials.diagnostics.peakDemand * 0.8 * 2.5,
+      cost: financials.diagnostics.peakDemand * 0.8 * 2.5 * 3.0,
       paybackMonths: 36,
       roi: 33,
     },
     {
-      savings: financials.savingsPotential * 0.15,
-      cost: financials.savingsPotential * 0.15 * 6.0,
+      savings: financials.diagnostics.hvac * 0.8 * 0.4,
+      cost: financials.diagnostics.hvac * 0.8 * 0.4 * 6.0,
       paybackMonths: 72,
       roi: 16,
     },
     {
-      savings: financials.savingsPotential * 0.05,
-      cost: financials.savingsPotential * 0.05 * 1.5,
+      savings: financials.diagnostics.hvac * 0.8 * 0.1,
+      cost: financials.diagnostics.hvac * 0.8 * 0.1 * 1.5,
       paybackMonths: 18,
       roi: 66,
     },
@@ -434,6 +427,78 @@ export function Dashboard({ building, onBack }: DashboardProps) {
     { name: "Natural Gas", value: financials.gasCost, color: "#f97316" },
   ].filter((d) => d.value > 0);
 
+  const getRelevantPermit = (keywords: string[]) => {
+    return allPermits.find(permit => {
+      const desc = (permit.work_description || '').toLowerCase();
+      const type = (permit.permit_type || '').toLowerCase();
+      return keywords.some(keyword => {
+        const kw = keyword.toLowerCase();
+        return desc.includes(kw) || type.includes(kw);
+      });
+    });
+  };
+
+  const PermitInfo = ({ keywords, systemName }: { keywords: string[]; systemName: string }) => {
+    if (isPermitLoading) {
+      return (
+        <div className="p-3 bg-primary/5 rounded-md border border-primary/10 animate-pulse">
+          <div className="h-4 bg-primary/20 rounded w-3/4 mb-2"></div>
+          <div className="h-3 bg-primary/10 rounded w-full mb-1"></div>
+          <div className="h-3 bg-primary/10 rounded w-5/6"></div>
+        </div>
+      );
+    }
+
+    const relevantPermit = getRelevantPermit(keywords);
+
+    if (relevantPermit) {
+      const reportedCost = relevantPermit.reported_cost ? parseFloat(relevantPermit.reported_cost) : 0;
+      
+      return (
+        <div className="p-3 bg-primary/5 rounded-md border border-primary/10 mt-2">
+          <p className="text-sm font-semibold text-primary/80 mb-1">
+            Last Known {systemName} Upgrade: {new Date(relevantPermit.issue_date || '').toLocaleDateString()}
+          </p>
+          <p className="text-xs text-primary/60 mb-2">
+            <span className="font-medium">{relevantPermit.permit_type}:</span> {relevantPermit.work_description}
+          </p>
+          <div className="flex flex-col gap-1.5 mt-2">
+            {reportedCost > 0 && (
+              <p className="text-emerald-700 font-medium font-mono text-xs">
+                City Reported Upgrade Cost: {formatCurrency(reportedCost)}
+              </p>
+            )}
+            <a 
+              href={`https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu/explore?q=${encodeURIComponent(relevantPermit.permit_ || building.address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-500 hover:text-blue-600 underline font-medium text-xs"
+            >
+              Learn more via Chicago Data Portal →
+            </a>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="p-3 bg-primary/5 rounded-md border border-primary/10 mt-2">
+        <p className="text-sm font-medium text-primary/70 mb-2">
+          No recent major {systemName.toLowerCase()} upgrades found in Chicago municipal records.
+        </p>
+        <div className="flex flex-col gap-1.5 mt-2">
+          <a 
+            href={`https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu/explore?q=${encodeURIComponent(building.address)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-500 hover:text-blue-600 underline font-medium text-xs"
+          >
+            Search Chicago Data Portal →
+          </a>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-bg text-primary pb-20">
       {/* Header */}
@@ -456,6 +521,28 @@ export function Dashboard({ building, onBack }: DashboardProps) {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() =>
+                setQuoteFor({
+                  title: "Share this report",
+                  subject: `Energy savings estimate for ${building.property_name || building.address}`,
+                  text: [
+                    `Energy savings estimate for ${building.property_name || building.address} (${building.address})`,
+                    "",
+                    `Estimated loss to energy waste: ${formatValue(financials.monthlyLoss)} a month, ${formatValue(financials.savingsPotential)} a year.`,
+                    `Estimated yearly energy spend: ${formatValue(financials.totalAnnualCost)}.`,
+                    "Based on the City of Chicago energy benchmarking data" + (building.data_year ? ` for ${building.data_year}` : "") + ".",
+                    "",
+                    "Civic Energy builds a plan with ComEd and Peoples Gas rebates, matches a licensed contractor to each fix, and is paid only from verified savings.",
+                    "See your building's report at the Civic Energy website.",
+                  ].join("\n"),
+                  shareOnly: true,
+                })
+              }
+              className="bg-white border border-black/10 hover:border-black/30 text-primary px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            >
+              Share report
+            </button>
             <button
               onClick={() => setActiveTab("contractors")}
               className="bg-primary/10 hover:bg-primary/20 text-primary px-4 py-2 rounded-xl text-sm font-medium transition-colors hidden sm:block"
@@ -543,7 +630,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       : "text-primary/60 hover:text-primary",
                   )}
                 >
-                  <Lock className="w-3.5 h-3.5 text-primary/40 group-hover:text-primary/60" />
                   Diagnostics
                 </button>
                 <button
@@ -555,7 +641,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       : "text-primary/60 hover:text-primary",
                   )}
                 >
-                  <Lock className="w-3.5 h-3.5 text-primary/40 group-hover:text-primary/60" />
                   Action Plan
                 </button>
                 <button
@@ -567,7 +652,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       : "text-primary/60 hover:text-primary",
                   )}
                 >
-                  <Lock className="w-3.5 h-3.5 text-primary/40 group-hover:text-primary/60" />
                   Contractor Bids
                 </button>
                 <button
@@ -579,7 +663,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       : "text-primary/60 hover:text-primary",
                   )}
                 >
-                  <Lock className="w-3.5 h-3.5 text-primary/40 group-hover:text-primary/60" />
                   Savings Tracking
                 </button>
                 <button
@@ -591,7 +674,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       : "text-primary/60 hover:text-primary",
                   )}
                 >
-                  <Lock className="w-3.5 h-3.5 text-primary/40 group-hover:text-primary/60" />
                   Neighbour Comparison
                 </button>
                 <button
@@ -603,7 +685,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       : "text-primary/60 hover:text-primary",
                   )}
                 >
-                  <Lock className="w-4 h-4 text-blue-500" />
                   Summary
                 </button>
               </div>
@@ -612,36 +693,18 @@ export function Dashboard({ building, onBack }: DashboardProps) {
 
           {/* We wrap everything inside a relative container */}
           <div className="relative w-full">
-            {activeTab !== "loss" && (
-              <div className="absolute inset-0 z-50 flex items-start justify-center pt-32 pointer-events-auto">
-                <div className="bg-white p-8 rounded-2xl shadow-xl max-w-sm text-center flex flex-col items-center border border-black/5 mx-4 relative overflow-hidden">
-                  <div className="absolute inset-0 bg-primary/5 pointer-events-none opacity-50" />
-                  <div className="w-16 h-16 bg-primary/5 rounded-full flex items-center justify-center mb-6 relative z-10 border border-primary/10">
-                    <Lock className="w-8 h-8 text-primary/60" />
-                  </div>
-                  <h3 className="text-2xl font-semibold text-primary tracking-tight mb-2 relative z-10">
-                    Premium Feature Locked
-                  </h3>
-                  <p className="text-primary/60 mb-8 relative z-10">
-                    Join the waitlist for exclusive early access to diagnostics,
-                    personalized action plans, and contractor bidding.
-                  </p>
-                  <button
-                    onClick={() => navigate("/")}
-                    className="bg-primary hover:bg-black text-white px-8 py-3.5 rounded-full font-medium transition-colors w-full relative z-10 shadow-sm"
-                  >
-                    Join the Waitlist
-                  </button>
-                </div>
-              </div>
-            )}
-            <div
-              className={cn(
-                "w-full transition-all duration-500",
-                activeTab !== "loss" &&
-                  "filter blur-md opacity-40 pointer-events-none select-none",
+            <div className="w-full transition-all duration-500">
+              {quoteFor && (
+                <QuoteRequest
+                  title={quoteFor.title}
+                  subject={quoteFor.subject}
+                  shareOnly={quoteFor.shareOnly}
+                  text={quoteFor.text}
+                  contractorName={quoteFor.name}
+                  contractorLink={quoteFor.link}
+                  onClose={() => setQuoteFor(null)}
+                />
               )}
-            >
               {activeTab === "map" && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
@@ -809,7 +872,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                               {formatValue(financials.estimatedTaxDeduction)}
                             </p>
                             <p className="text-xs text-amber-700/70 mt-1">
-                              179D + Utility Rebates
+                              Est. ComEd + Peoples Gas rebates
                             </p>
                           </div>
                         </div>
@@ -864,9 +927,15 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                     {/* Primary Loss Card */}
                     <div className="bg-white rounded-3xl p-8 shadow-[0_2px_10px_rgba(0,0,0,0.04)] relative flex flex-col lg:flex-row gap-8">
                       <div className="flex-1 relative z-10">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-500/10 text-rose-600 rounded-full text-sm font-medium mb-6">
+                        <div className={cn("inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium mb-6", 
+                           (!building.energy_star_score || parseFloat(building.energy_star_score) < 50) ? "bg-rose-500/10 text-rose-600" :
+                           parseFloat(building.energy_star_score) < 70 ? "bg-amber-500/10 text-amber-600" :
+                           "bg-emerald-500/10 text-emerald-600"
+                        )}>
                           <AlertTriangle className="w-4 h-4" />
-                          Critical Inefficiency Detected
+                          {(!building.energy_star_score || parseFloat(building.energy_star_score) < 50) ? "Critical Inefficiency Detected" : 
+                           parseFloat(building.energy_star_score) < 70 ? "Moderate Inefficiency Detected" : 
+                           "Minor Inefficiencies Detected"}
                         </div>
                         <h3 className="text-5xl font-semibold text-primary tracking-tight mb-2">
                           {formatValue(financials.monthlyLoss)}{" "}
@@ -944,7 +1013,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                                 {formatValue(financials.increasedBuildingValue)}
                               </p>
                               <p className="text-xs text-blue-700/70 mt-1">
-                                Based on {financials.capRate * 100}% cap rate
+                                Based on {+(financials.capRate * 100).toFixed(2)}% cap rate
                               </p>
                             </div>
                           </div>
@@ -1016,8 +1085,8 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                           <div className="flex items-center gap-2 mb-2">
                             <Star className="w-4 h-4 text-primary" />
                             <MetricTooltip
-                              title="179D Tax Deduction"
-                              tooltip="Estimated federal tax deduction available for energy-efficient commercial building property."
+                              title="Est. utility rebates"
+                              tooltip="Estimated ComEd and Peoples Gas incentives, about 25% of project cost. The federal 179D deduction is not available for projects that begin construction after June 30, 2026."
                               titleClassName="text-xs text-primary/60 font-medium"
                               align="right"
                               className="mb-0"
@@ -1027,7 +1096,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                             {formatValue(financials.estimatedTaxDeduction)}
                           </p>
                           <p className="text-[10px] text-primary/40 mt-1">
-                            Estimated IRA Federal Credit
+                            Estimate; confirm with your utility
                           </p>
                         </div>
                       </div>
@@ -1054,7 +1123,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                               <button
                                 onClick={() =>
                                   navigate(
-                                    auth.currentUser ? "/pricing" : "/signup",
+                                    sessionUser ? "/pricing" : "/signup",
                                     { state: { from: "/dashboard" } },
                                   )
                                 }
@@ -1310,7 +1379,12 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <DiagnosticCard
                         title="HVAC System Aging"
-                        description="Older heating and cooling systems lose 15-20% efficiency. Your high electricity usage suggests cooling inefficiencies during Chicago summers."
+                        description={
+                          <div className="space-y-4">
+                            <p>Older heating and cooling systems lose 15-20% efficiency. Your high electricity usage suggests cooling inefficiencies during Chicago summers.</p>
+                            <PermitInfo keywords={['hvac', 'heating', 'cooling', 'boiler', 'chiller', 'furnace', 'air conditioning', 'rooftop unit', 'rtu']} systemName="HVAC" />
+                          </div>
+                        }
                         impact="High"
                         dollarImpact={financials.diagnostics.hvac}
                         icon={<Settings className="w-6 h-6 text-orange-500" />}
@@ -1319,7 +1393,12 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       />
                       <DiagnosticCard
                         title="Envelope & Insulation Gaps"
-                        description="Buildings built in your era often lack modern thermal breaks, leading to significant heat loss during Chicago winters."
+                        description={
+                          <div className="space-y-4">
+                            <p>Buildings built in your era often lack modern thermal breaks, leading to significant heat loss during Chicago winters.</p>
+                            <PermitInfo keywords={['envelope', 'insulation', 'roof', 'window', 'masonry', 'facade', 'seal', 'wall', 'siding']} systemName="Envelope" />
+                          </div>
+                        }
                         impact="High"
                         dollarImpact={financials.diagnostics.envelope}
                         icon={<Activity className="w-6 h-6 text-blue-500" />}
@@ -1328,7 +1407,12 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       />
                       <DiagnosticCard
                         title="Lighting Inefficiency"
-                        description="If not fully upgraded to LED with occupancy sensors, lighting can account for up to 30% of wasted electricity."
+                        description={
+                          <div className="space-y-4">
+                            <p>If not fully upgraded to LED with occupancy sensors, lighting can account for up to 30% of wasted electricity.</p>
+                            <PermitInfo keywords={['lighting', 'led', 'fixture', 'luminaire', 'occupancy sensor']} systemName="Lighting" />
+                          </div>
+                        }
                         impact="Medium"
                         dollarImpact={financials.diagnostics.lighting}
                         icon={<Zap className="w-6 h-6 text-yellow-500" />}
@@ -1337,7 +1421,12 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       />
                       <DiagnosticCard
                         title="Peak Demand Charges"
-                        description="ComEd commercial rates heavily penalize peak usage. Lack of automated controls exposes you to high demand charges."
+                        description={
+                          <div className="space-y-4">
+                            <p>ComEd commercial rates heavily penalize peak usage. Lack of automated controls exposes you to high demand charges.</p>
+                            <PermitInfo keywords={['automation', 'control', 'meter', 'bas', 'bms', 'energy management', 'electrical']} systemName="Controls" />
+                          </div>
+                        }
                         impact="Medium"
                         dollarImpact={financials.diagnostics.peakDemand}
                         icon={
@@ -1348,7 +1437,12 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       />
                       <DiagnosticCard
                         title="Plug Load & Equipment Waste"
-                        description="Computers, monitors, and unmanaged equipment left running overnight draw phantom power continuously."
+                        description={
+                          <div className="space-y-4">
+                            <p>Computers, monitors, and unmanaged equipment left running overnight draw phantom power continuously.</p>
+                            <PermitInfo keywords={['electrical', 'panel', 'wiring', 'circuit', 'outlet', 'plug']} systemName="Electrical" />
+                          </div>
+                        }
                         impact="Low"
                         dollarImpact={financials.diagnostics.plugLoad}
                         icon={<Wrench className="w-6 h-6 text-primary/60" />}
@@ -1411,11 +1505,14 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                         paybackMonths={actionsData[0].paybackMonths}
                         roi={actionsData[0].roi}
                         incentives={[
-                          "ComEd Standard Lighting Rebate",
-                          "179D Tax Deduction Eligible",
+                          "ComEd lighting incentives",
+                          "C-PACE financing for larger projects",
                         ]}
                         isSelected={selectedActions.includes(0)}
                         onToggle={() => toggleAction(0)}
+                      routing={ACTION_ROUTING[0]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[0].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[0].title, budget: formatValue(actionsData[0].cost) }) })}
                         formatValue={formatValue}
                         tooltip="LEDs use up to 75% less energy and last 25x longer than incandescent lighting. Smart controls ensure lights are only on when spaces are occupied."
                       />
@@ -1428,11 +1525,14 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       paybackMonths={actionsData[1].paybackMonths}
                       roi={actionsData[1].roi}
                       incentives={[
-                        "ComEd Custom HVAC Rebate",
-                        "IRA Commercial Credit",
+                        "ComEd HVAC incentives",
+                        "Peoples Gas rebates",
                       ]}
                       isSelected={selectedActions.includes(1)}
                       onToggle={() => toggleAction(1)}
+                      routing={ACTION_ROUTING[1]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[1].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[1].title, budget: formatValue(actionsData[1].cost) }) })}
                       formatValue={formatValue}
                       tooltip="Optimizing RTUs allows fans and compressors to run at partial speeds, matching actual demand rather than running at 100% all the time."
                     />
@@ -1446,6 +1546,9 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       incentives={["Peoples Gas Prescriptive Rebate"]}
                       isSelected={selectedActions.includes(2)}
                       onToggle={() => toggleAction(2)}
+                      routing={ACTION_ROUTING[2]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[2].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[2].title, budget: formatValue(actionsData[2].cost) }) })}
                       formatValue={formatValue}
                       tooltip="Sealing gaps and improving insulation prevents conditioned air from escaping, significantly reducing the workload on heating and cooling systems."
                     />
@@ -1462,6 +1565,9 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       ]}
                       isSelected={selectedActions.includes(3)}
                       onToggle={() => toggleAction(3)}
+                      routing={ACTION_ROUTING[3]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[3].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[3].title, budget: formatValue(actionsData[3].cost) }) })}
                       formatValue={formatValue}
                       tooltip="A BAS acts as the 'brain' of the building, automatically adjusting systems based on occupancy, weather, and time of day to eliminate waste."
                     />
@@ -1474,10 +1580,13 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       roi={actionsData[4].roi}
                       incentives={[
                         "Peoples Gas Custom Rebate",
-                        "IRA Commercial Credit",
+                        "Peoples Gas rebates",
                       ]}
                       isSelected={selectedActions.includes(4)}
                       onToggle={() => toggleAction(4)}
+                      routing={ACTION_ROUTING[4]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[4].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[4].title, budget: formatValue(actionsData[4].cost) }) })}
                       formatValue={formatValue}
                       tooltip="Condensing boilers capture heat from exhaust gases that would normally be vented outside, making them highly efficient."
                     />
@@ -1491,6 +1600,9 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       incentives={["ComEd Standard VFD Rebate"]}
                       isSelected={selectedActions.includes(5)}
                       onToggle={() => toggleAction(5)}
+                      routing={ACTION_ROUTING[5]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[5].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[5].title, budget: formatValue(actionsData[5].cost) }) })}
                       formatValue={formatValue}
                       tooltip="VFDs allow motors to run at slower speeds when full power isn't needed, drastically reducing electricity consumption."
                     />
@@ -1503,10 +1615,13 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       roi={actionsData[6].roi}
                       incentives={[
                         "Illinois Shines (SRECs)",
-                        "30% Federal ITC",
+                        "Federal credit only if in service by end of 2027",
                       ]}
                       isSelected={selectedActions.includes(6)}
                       onToggle={() => toggleAction(6)}
+                      routing={ACTION_ROUTING[6]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[6].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[6].title, budget: formatValue(actionsData[6].cost) }) })}
                       formatValue={formatValue}
                       tooltip="Solar panels generate free electricity from the sun, reducing your reliance on the grid and lowering utility bills."
                     />
@@ -1518,11 +1633,14 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       paybackMonths={actionsData[7].paybackMonths}
                       roi={actionsData[7].roi}
                       incentives={[
-                        "ComEd Heat Pump Rebate",
-                        "IRA Electrification Rebate",
+                        "ComEd heat pump incentives",
+                        "Peoples Gas rebates may apply",
                       ]}
                       isSelected={selectedActions.includes(7)}
                       onToggle={() => toggleAction(7)}
+                      routing={ACTION_ROUTING[7]}
+                      onFindContractor={() => { setActiveContractorCategory(ACTION_ROUTING[7].category || "All"); setActiveTab("contractors"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      onRequestQuote={() => setQuoteFor({ text: quoteRequestText({ building: building.property_name || building.address, address: building.address, action: ACTION_ROUTING[7].title, budget: formatValue(actionsData[7].cost) }) })}
                       formatValue={formatValue}
                       tooltip="Heat pump water heaters use electricity to move heat from the air to the water, making them 2-3 times more efficient than conventional electric resistance water heaters."
                     />
@@ -1544,21 +1662,47 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                           Contractor Bids
                         </h3>
                         <p className="text-primary/60">
-                          Pre-vetted contractors ready for your action plan.
+                          Chicago contractors listed for each action. Civic checks license and insurance before any introduction.
                         </p>
                       </div>
-                      <button
-                        onClick={() => {
-                          setIsRequestingBids(true);
-                          setTimeout(() => setIsRequestingBids(false), 2000);
-                        }}
-                        disabled={isRequestingBids}
-                        className="bg-accent hover:bg-accent-dark disabled:bg-primary/50 text-white px-4 py-2 rounded-full font-medium text-sm transition-colors shadow-sm"
-                      >
-                        {isRequestingBids
-                          ? "Requesting..."
-                          : "Request New Bids"}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() =>
+                            setQuoteFor({
+                              text: quoteRequestText({
+                                building: building.property_name || building.address,
+                                address: building.address,
+                                action:
+                                  selectedActions.length > 0
+                                    ? selectedActions.map((i) => ACTION_ROUTING[i].title).join("; ")
+                                    : "Whole-building energy upgrade plan",
+                                budget: selectedCost > 0 ? formatValue(selectedCost) : undefined,
+                              }),
+                            })
+                          }
+                          className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-full font-medium text-sm transition-colors shadow-sm min-h-[44px]"
+                        >
+                          Request quotes for my plan
+                        </button>
+                        <button
+                          onClick={() => {
+                            try {
+                              sessionStorage.setItem(
+                                "civic-plan",
+                                JSON.stringify({
+                                  actions: selectedActions.map((i) => ACTION_ROUTING[i].title),
+                                  savings: selectedSavings,
+                                  cost: selectedCost,
+                                }),
+                              );
+                            } catch {}
+                            navigate("/agreement");
+                          }}
+                          className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-full font-medium text-sm transition-colors shadow-sm min-h-[44px]"
+                        >
+                          Create savings agreement
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-3 mb-8">
@@ -1568,7 +1712,6 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                         "Building Envelope",
                         "Lighting and Controls",
                         "Energy Auditors",
-                        "Mechanical Systems",
                       ].map((category) => (
                         <button
                           key={category}
@@ -1586,83 +1729,22 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {[
-                        {
-                          name: "Chicago Climate Control",
-                          rating: 4.9,
-                          reviews: 42,
-                          category: "HVAC Upgrades",
-                          license: "#055-123456",
-                          responseTime: "Typically responds within 4 hours",
-                          multiplier: 1.08,
-                        },
-                        {
-                          name: "Windy City HVAC",
-                          rating: 4.5,
-                          reviews: 112,
-                          category: "HVAC Upgrades",
-                          license: "#055-234567",
-                          responseTime: "Typically responds within 6 hours",
-                          multiplier: 0.95,
-                        },
-                        {
-                          name: "Green Buildings Chicago",
-                          rating: 4.6,
-                          reviews: 87,
-                          category: "Building Envelope",
-                          license: "#055-901234",
-                          responseTime: "Typically responds within 12 hours",
-                          multiplier: 0.91,
-                        },
-                        {
-                          name: "Lakeside Lighting & Controls",
-                          rating: 4.7,
-                          reviews: 189,
-                          category: "Lighting and Controls",
-                          license: "#055-345678",
-                          responseTime: "Typically responds within 2 hours",
-                          multiplier: 0.88,
-                        },
-                        {
-                          name: "Midwest Energy Solutions",
-                          rating: 4.8,
-                          reviews: 342,
-                          category: "Energy Auditors",
-                          license: "#055-789012",
-                          responseTime: "Typically responds within 24 hours",
-                          multiplier: 1.02,
-                        },
-                        {
-                          name: "Hill Group Mechanical",
-                          rating: 4.8,
-                          reviews: 215,
-                          category: "Mechanical Systems",
-                          license: "#055-567890",
-                          responseTime: "Typically responds within 8 hours",
-                          multiplier: 1.05,
-                        },
-                        {
-                          name: "Illinois Solar & Storage",
-                          rating: 4.9,
-                          reviews: 104,
-                          category: "Mechanical Systems",
-                          license: "#055-678901",
-                          responseTime: "Typically responds within 24 hours",
-                          multiplier: 0.95,
-                        },
-                      ]
+                      {CONTRACTOR_DIRECTORY
                         .filter(
                           (c) =>
                             activeContractorCategory === "All" ||
                             c.category === activeContractorCategory,
                         )
                         .map((contractor, idx) => {
+                          const tradeActions = selectedActions.filter(
+                            (i) => ACTION_ROUTING[i]?.category === contractor.category,
+                          );
+                          const tradeCost = tradeActions.reduce((t, i) => t + actionsData[i].cost, 0);
+                          const tradeSavings = tradeActions.reduce((t, i) => t + actionsData[i].savings, 0);
                           const bidAmount =
-                            selectedCost > 0
-                              ? selectedCost * contractor.multiplier
-                              : 25000 * contractor.multiplier;
+                            tradeCost > 0 ? tradeCost : selectedCost > 0 ? selectedCost : 25000;
                           const estimatedSavings =
-                            selectedSavings > 0 ? selectedSavings : 5000;
+                            tradeSavings > 0 ? tradeSavings : selectedSavings > 0 ? selectedSavings : 5000;
                           const rebates = bidAmount * 0.25; // 25% estimated rebates
                           const netCost = bidAmount - rebates;
                           const paybackPeriod = netCost / estimatedSavings;
@@ -1676,15 +1758,14 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                                 <h4 className="text-xl font-bold text-primary pr-4">
                                   {contractor.name}
                                 </h4>
-                                <div className="flex items-center gap-1 bg-orange-50 px-2 py-1 rounded-lg border border-orange-100 text-sm shrink-0">
-                                  <Star className="w-4 h-4 text-orange-500 fill-orange-500" />
-                                  <span className="font-bold text-primary">
-                                    {contractor.rating}
-                                  </span>
-                                  <span className="text-primary/50">
-                                    ({contractor.reviews})
-                                  </span>
-                                </div>
+                                <a
+                                  href={LICENSE_LOOKUP_URL}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs font-medium text-primary/70 bg-bg px-2 py-1 rounded-lg border border-black/5 shrink-0 hover:underline"
+                                >
+                                  Check license
+                                </a>
                               </div>
                               <div className="mb-6">
                                 <span className="bg-bg px-3 py-1 rounded-lg text-sm text-primary/80 border border-black/5">
@@ -1695,19 +1776,17 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                               <div className="space-y-3 mb-6 flex-1">
                                 <div className="flex items-center gap-3 text-sm text-primary/70">
                                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                                  <span>
-                                    DFPR License: {contractor.license}
-                                  </span>
+                                  <span>Listed contractor, not yet a verified Civic partner</span>
                                 </div>
                                 <div className="flex items-center gap-3 text-sm text-primary/70">
                                   <Clock className="w-4 h-4 shrink-0" />
-                                  <span>{contractor.responseTime}</span>
+                                  <span>{contractor.typicalProject}</span>
                                 </div>
                               </div>
 
                               <div className="bg-bg rounded-2xl p-4 mb-6 space-y-3">
                                 <h5 className="text-sm font-semibold text-primary mb-2">
-                                  Estimated Bid Breakdown
+                                  Civic estimate (not a contractor quote)
                                 </h5>
                                 <div className="flex justify-between text-sm">
                                   <span className="text-primary/60">
@@ -1755,7 +1834,20 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                               </div>
 
                               <button
-                                onClick={() => setAcceptedBid(idx)}
+                                onClick={() => {
+                                  setAcceptedBid(idx);
+                                  setQuoteFor({
+                                    text: quoteRequestText({
+                                      building: building.property_name || building.address,
+                                      address: building.address,
+                                      action: contractor.category,
+                                      contractor: contractor.name,
+                                      budget: formatValue(bidAmount),
+                                    }),
+                                    name: contractor.name,
+                                    link: contractor.link,
+                                  });
+                                }}
                                 className={cn(
                                   "w-full py-3 rounded-2xl font-semibold transition-colors flex items-center justify-center gap-2 group",
                                   acceptedBid === idx
@@ -1764,7 +1856,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                                 )}
                               >
                                 {acceptedBid === idx
-                                  ? "Quote Requested ✓"
+                                  ? "Request drafted"
                                   : "Request Quote"}
                                 {acceptedBid !== idx && (
                                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -2194,7 +2286,7 @@ export function Dashboard({ building, onBack }: DashboardProps) {
                       className="w-full bg-accent hover:bg-accent-dark text-white font-medium py-3 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm"
                     >
                       <LockOpen className="w-4 h-4" />
-                      {auth.currentUser
+                      {sessionUser
                         ? "Subscribe to Unlock"
                         : "Sign Up to Unlock"}
                     </button>
@@ -2219,7 +2311,7 @@ function DiagnosticCard({
   tooltip,
 }: {
   title: string;
-  description: string;
+  description: React.ReactNode;
   impact: string;
   dollarImpact?: number;
   icon: React.ReactNode;
@@ -2257,9 +2349,9 @@ function DiagnosticCard({
               {impact} Impact
             </span>
           </div>
-          <p className="text-sm text-primary/60 leading-relaxed mb-3">
+          <div className="text-sm text-primary/60 leading-relaxed mb-3">
             {description}
-          </p>
+          </div>
           {dollarImpact !== undefined && (
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-500/5 rounded-full text-sm font-medium text-rose-600">
               <TrendingDown className="w-4 h-4" />
@@ -2288,6 +2380,9 @@ export function ActionCard({
   onToggle,
   formatValue,
   tooltip,
+  routing,
+  onFindContractor,
+  onRequestQuote,
 }: any) {
   return (
     <div
@@ -2386,6 +2481,28 @@ export function ActionCard({
           </div>
         </div>
       </div>
+      {routing && (
+        <div className="mt-4 pt-4 border-t border-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm text-primary/70">
+            <span className="font-medium text-primary">Who fixes this:</span>{" "}
+            {routing.category || "Specialist"} · {routing.note}
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={(e) => { e.stopPropagation(); onFindContractor?.(); }}
+              className="px-4 py-2 rounded-full text-sm font-medium border border-black/10 bg-white hover:border-black/30 min-h-[44px]"
+            >
+              See contractors
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onRequestQuote?.(); }}
+              className="px-4 py-2 rounded-full text-sm font-medium bg-accent text-white hover:bg-accent-dark min-h-[44px]"
+            >
+              Request quote
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

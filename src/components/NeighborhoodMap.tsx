@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { BenchmarkingData, getNeighborhoodData, getBuildingFootprints, BuildingFootprint } from '../services/chicagoData';
 import { calculateFinancials, formatCurrency } from '../services/financials';
-import { TrendingDown, TrendingUp, Download, ArrowRight } from 'lucide-react';
+import { TrendingDown, TrendingUp, Download, ArrowRight } from '../icons';
 import { cn } from '../lib/utils';
 
 interface NeighborhoodMapProps {

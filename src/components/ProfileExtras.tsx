@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getProfile, saveProfile, listRecords, RecordBase } from '../lib/backend';
+import { Stamp } from '../icons';
+import { BrandSelect } from './Select';
+
+const INK = '#082E29';
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+
+/** Account settings that really save to the profile. */
+export function ProfileSettings({ email }: { email: string }) {
+  const [p, setP] = useState({ firstName: '', lastName: '', company: '', role: 'Building owner' });
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  useEffect(() => { getProfile().then((x) => x && setP((o) => ({ ...o, ...x } as any))).catch(() => {}); }, []);
+  const input = 'w-full px-4 py-3 rounded-xl border border-black/10 focus:border-primary outline-none';
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setState('saving');
+    try { const cur = (await getProfile().catch(() => null)) || {}; await saveProfile({ ...cur, ...p }); setState('saved'); }
+    catch { setState('error'); }
+  };
+  return (
+    <form onSubmit={save} className="bg-white rounded-[32px] border border-black/5 p-8 space-y-5 max-w-2xl">
+      <h2 className="font-geist text-2xl text-primary">Account settings</h2>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div><label htmlFor="s-first" className="block text-sm text-primary/60 mb-1">First name</label><input id="s-first" className={input} value={p.firstName} onChange={(e) => { setP({ ...p, firstName: e.target.value }); setState('idle'); }} /></div>
+        <div><label htmlFor="s-last" className="block text-sm text-primary/60 mb-1">Last name</label><input id="s-last" className={input} value={p.lastName} onChange={(e) => { setP({ ...p, lastName: e.target.value }); setState('idle'); }} /></div>
+      </div>
+      <div><label htmlFor="s-co" className="block text-sm text-primary/60 mb-1">Company</label><input id="s-co" className={input} value={p.company || ''} onChange={(e) => { setP({ ...p, company: e.target.value }); setState('idle'); }} /></div>
+      <div>
+        <label htmlFor="s-role" className="block text-sm text-primary/60 mb-1">I am a</label>
+        <BrandSelect id="s-role" className={input} value={p.role || 'Building owner'} onChange={(e) => { setP({ ...p, role: e.target.value }); setState('idle'); }}>
+          {['Building owner', 'Property or facility manager', 'Condo board member', 'Small business owner', 'Homeowner', 'Contractor', 'Other'].map((r) => <option key={r}>{r}</option>)}
+        </BrandSelect>
+      </div>
+      <div><label className="block text-sm text-primary/60 mb-1">Email</label><p className="px-4 py-3 rounded-xl bg-black/[0.04] text-primary/60">{email || 'From your sign-in'}</p></div>
+      <div className="flex items-center gap-4">
+        <button type="submit" disabled={state === 'saving'} className="h-11 px-6 rounded-full text-white text-sm font-medium disabled:opacity-60" style={{ background: INK }}>{state === 'saving' ? 'Saving...' : 'Save changes'}</button>
+        {state === 'saved' && <span className="text-sm text-[#4F8A5B]">Saved</span>}
+        {state === 'error' && <span className="text-sm text-[#C9584A]">Could not save. Try again.</span>}
+      </div>
+    </form>
+  );
+}
+
+/** The owner's reports and agreements, with their status. */
+export function ProfileRecords() {
+  const [orders, setOrders] = useState<RecordBase[] | null>(null);
+  const [agreements, setAgreements] = useState<RecordBase[] | null>(null);
+  useEffect(() => {
+    listRecords('orders').then(setOrders).catch(() => setOrders([]));
+    listRecords('agreements').then(setAgreements).catch(() => setAgreements([]));
+  }, []);
+  const Row = ({ r, title, sub }: { r: RecordBase; title: string; sub: string }) => (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-4 border-b border-black/5 last:border-0">
+      <div className="min-w-0"><p className="font-medium text-primary truncate">{title}</p><p className="text-sm text-primary/55">{sub}</p></div>
+      <span className="text-xs px-3 py-1 rounded-full bg-primary/[0.06] text-primary/75">{r.status}</span>
+    </li>
+  );
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-[32px] border border-black/5 p-8">
+        <h2 className="font-geist text-2xl text-primary">Your plan</h2>
+        <div className="grid sm:grid-cols-3 gap-4 mt-6">
+          {[['Search', 'Free insights', 'Active', 'Full dashboard for every building you open.', '/search', 'Find a building'], ['FileText', '$99 report', 'Per building', 'The analysis as a PDF for a board, lender or tenant.', '/payment', 'Order a report'], ['Scale', 'Shared savings', '20 to 30%', 'Of verified savings for 36 months. No savings, no fee.', '/agreement', 'Sign with Civic']].map(([icon, t, tag, d, to, cta], i) => (
+            <div key={t} className="rounded-2xl border border-black/[0.06] p-5 flex flex-col">
+              <Stamp name={icon} tone={i % 2 ? 'green' : 'orange'} width={84} />
+              <p className="font-medium mt-4">{t}</p>
+              <p className="text-xs text-primary/50">{tag}</p>
+              <p className="text-sm text-primary/60 mt-2 flex-1">{d}</p>
+              <Link to={to} className="text-sm underline underline-offset-4 mt-3">{cta}</Link>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="bg-white rounded-[32px] border border-black/5 p-8">
+        <h2 className="font-geist text-2xl text-primary">Report orders</h2>
+        {orders === null ? <p className="text-primary/50 mt-4">Loading...</p> : orders.length === 0 ? (
+          <p className="text-primary/60 mt-4">No reports yet. <Link to="/payment" className="underline">Order one for $99</Link>.</p>
+        ) : <ul className="mt-2">{orders.map((r) => <Row key={r.id} r={r} title={`${r.kind}: ${r.building || r.address}`} sub={`$${r.price} · ordered ${when(r.createdAt)} · ref ${String(r.id).slice(0, 8).toUpperCase()}`} />)}</ul>}
+      </div>
+      <div className="bg-white rounded-[32px] border border-black/5 p-8">
+        <h2 className="font-geist text-2xl text-primary">Agreements</h2>
+        {agreements === null ? <p className="text-primary/50 mt-4">Loading...</p> : agreements.length === 0 ? (
+          <p className="text-primary/60 mt-4">No agreements yet. <Link to="/agreement" className="underline">Sign with Civic</Link>.</p>
+        ) : <ul className="mt-2">{agreements.map((r) => <Row key={r.id} r={r} title={`${r.kind}: ${r.party}`} sub={`Signed by ${r.signer} on ${when(r.signedAt)}${r.share ? ` · ${r.share}% for ${r.term} months` : ''} · ref ${String(r.id).slice(0, 8).toUpperCase()}`} />)}</ul>}
+      </div>
+    </div>
+  );
+}

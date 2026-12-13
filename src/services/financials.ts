@@ -1,4 +1,4 @@
-import { BenchmarkingData } from './chicagoData';
+import { BenchmarkingData, BuildingPermit } from './chicagoData';
 
 // Constants for Chicago utility rates (estimates)
 const COMED_RATE_PER_KWH = 0.095; // $0.095 per kWh
@@ -51,7 +51,7 @@ export interface FinancialSnapshot {
   increasedBuildingValue: number;
 }
 
-export function calculateFinancials(data: BenchmarkingData): FinancialSnapshot {
+export function calculateFinancials(data: BenchmarkingData, permits: BuildingPermit[] = []): FinancialSnapshot {
   // Parse values, defaulting to 0 if missing
   const electricityKbtu = parseFloat(data.electricity_use_kbtu || '0');
   const gasKbtu = parseFloat(data.natural_gas_use_kbtu || '0');
@@ -116,8 +116,45 @@ export function calculateFinancials(data: BenchmarkingData): FinancialSnapshot {
     wasteFactor = yearBuilt < 2000 ? 0.25 : 0.15;
   }
 
-  const estimatedWastedEnergy = totalAnnualCost * wasteFactor;
+  let estimatedWastedEnergy = totalAnnualCost * wasteFactor;
   
+  // Diagnostic Impacts (distributing the waste)
+  let hvacImpact = estimatedWastedEnergy * 0.4;
+  let envelopeImpact = estimatedWastedEnergy * 0.25;
+  let lightingImpact = estimatedWastedEnergy * 0.2;
+  let peakDemandImpact = estimatedWastedEnergy * 0.1;
+  let plugLoadImpact = estimatedWastedEnergy * 0.05;
+
+  // Adjust impacts based on existing permits (upgrades within 7 years)
+  if (permits.length > 0) {
+    const getAdjustedImpact = (impact: number, keywords: string[]) => {
+      const relevantPermit = permits.find(permit => {
+        const desc = (permit.work_description || '').toLowerCase();
+        const type = (permit.permit_type || '').toLowerCase();
+        return keywords.some(keyword => {
+          const kw = keyword.toLowerCase();
+          return desc.includes(kw) || type.includes(kw);
+        });
+      });
+      if (!relevantPermit || !relevantPermit.issue_date) return impact;
+      
+      const permitYear = new Date(relevantPermit.issue_date).getFullYear();
+      const currentYear = new Date().getFullYear();
+      if (currentYear - permitYear <= 7) {
+        return impact * 0.3; // 70% reduction in assumed waste
+      }
+      return impact;
+    };
+
+    hvacImpact = getAdjustedImpact(hvacImpact, ['hvac', 'heating', 'cooling', 'boiler', 'chiller', 'furnace', 'air conditioning', 'rooftop unit', 'rtu']);
+    envelopeImpact = getAdjustedImpact(envelopeImpact, ['envelope', 'insulation', 'roof', 'window', 'masonry', 'facade', 'seal', 'wall', 'siding']);
+    lightingImpact = getAdjustedImpact(lightingImpact, ['lighting', 'led', 'fixture', 'luminaire', 'occupancy sensor']);
+    peakDemandImpact = getAdjustedImpact(peakDemandImpact, ['automation', 'control', 'meter', 'bas', 'bms', 'energy management', 'electrical']);
+    plugLoadImpact = getAdjustedImpact(plugLoadImpact, ['electrical', 'panel', 'wiring', 'circuit', 'outlet', 'plug']);
+    
+    estimatedWastedEnergy = hvacImpact + envelopeImpact + lightingImpact + peakDemandImpact + plugLoadImpact;
+  }
+
   // Savings potential is a realistic capture of the waste (e.g., 10-25% of total cost based on NREL)
   // We'll estimate 80% of the wasted energy is recoverable
   const savingsPotential = estimatedWastedEnergy * 0.8;
@@ -131,13 +168,6 @@ export function calculateFinancials(data: BenchmarkingData): FinancialSnapshot {
 
   const costPerSqFt = sqFt > 0 ? totalAnnualCost / sqFt : 0;
 
-  // Diagnostic Impacts (distributing the waste)
-  const hvacImpact = estimatedWastedEnergy * 0.4;
-  const envelopeImpact = estimatedWastedEnergy * 0.25;
-  const lightingImpact = estimatedWastedEnergy * 0.2;
-  const peakDemandImpact = estimatedWastedEnergy * 0.1;
-  const plugLoadImpact = estimatedWastedEnergy * 0.05;
-
   // Combined Decisions
   const combinedSavings = savingsPotential;
   const combinedCost = combinedSavings * 3.5; // Average 3.5 year payback before incentives
@@ -149,11 +179,9 @@ export function calculateFinancials(data: BenchmarkingData): FinancialSnapshot {
   const fiveYearSavings = (combinedSavings * 5) - combinedNetCost;
   const tenYearSavings = (combinedSavings * 10) - combinedNetCost;
 
-  // 179D Tax Deduction (Inflation Reduction Act)
-  // Up to $5.00 per square foot for buildings that reduce energy use by 25% or more.
-  // We'll estimate this based on square footage and savings potential.
-  const taxDeductionPerSqFt = savingsPotentialPercentage >= 25 ? 5.00 : 2.50; // Simplified tiered estimate
-  const estimatedTaxDeduction = sqFt * taxDeductionPerSqFt;
+  // Utility incentives (ComEd + Peoples Gas). The federal 179D deduction ends for
+  // projects that begin construction after June 30, 2026, so it is no longer counted.
+  const estimatedTaxDeduction = estimatedIncentives;
 
   // Financial Impact (NOI and Building Value)
   // Energy savings directly increase Net Operating Income (NOI)

@@ -1,107 +1,59 @@
-import { ArrowRight, Calculator, LineChart, ShieldCheck, Zap, Building2, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BrandPage, PageHero, Section, Grid, Cell, ClosingCTA, Eyebrow , stampOf } from './brand';
+
+/* How the numbers on a building page are made, in plain words. Matches services/financials.ts. */
 
 export function MethodologyPage() {
   return (
-    <div className="bg-bg text-primary min-h-screen">
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-8 border border-primary/20">
-          Our Methodology
-        </div>
-        <h1 className="text-5xl md:text-7xl font-semibold tracking-tight mb-8 max-w-4xl mx-auto leading-tight text-primary">
-          How we calculate your building's energy waste.
-        </h1>
-        <p className="text-xl text-primary/60 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Civic Energy uses a rigorous, data-driven approach to translate public energy benchmarking data into actionable financial insights.
-        </p>
-      </section>
+    <BrandPage>
+      <PageHero art="methodology" eyebrow="Methodology" title={<>How we estimate what a building is losing</>} lead="Every number on a building page starts from what the building reported to the City of Chicago. Here is exactly how we turn that into dollars, and how real bills replace our estimates." />
 
-      {/* Core Principles Section */}
-      <section className="py-24 bg-white border-y border-black/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Calculator className="w-7 h-7" />
-              </div>
-              <h3 className="text-2xl font-semibold text-primary tracking-tight">Verified Benchmarking</h3>
-              <p className="text-primary/60 leading-relaxed">
-                We start with the official Energy Benchmarking records submitted to the City of Chicago. This data provides a verified baseline of your building's actual energy consumption over a full calendar year.
-              </p>
-            </div>
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <LineChart className="w-7 h-7" />
-              </div>
-              <h3 className="text-2xl font-semibold text-primary tracking-tight">Weather Normalization</h3>
-              <p className="text-primary/60 leading-relaxed">
-                Chicago weather is extreme. We use historical degree day data from NOAA to normalize your building's performance, ensuring we distinguish between a cold winter and an inefficient heating system.
-              </p>
-            </div>
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <ShieldCheck className="w-7 h-7" />
-              </div>
-              <h3 className="text-2xl font-semibold text-primary tracking-tight">Peer Comparison</h3>
-              <p className="text-primary/60 leading-relaxed">
-                We compare your building only to its true peers — other Chicago buildings of the same primary use type, size, and age. This identifies the "efficiency gap" between your building and the top performers.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Section eyebrow="Step by step" title="From reported energy to dollars">
+        <Grid cols={2}>
+          {[
+            ['1. Start with reported use', "Electricity and natural gas the building reported for its latest year in the City of Chicago Energy Benchmarking data. If only total energy per square foot is available, we assume 60% electricity and 40% gas, typical for Chicago commercial buildings."],
+            ['2. Price it', 'Electricity at about $0.095 per kWh and gas at about $0.85 per therm, typical ComEd and Peoples Gas commercial rates. Your bills replace these with your real rates.'],
+            ['3. Estimate the waste', 'An ENERGY STAR score of 75 is the efficiency target. The further below 75 a building scores, the larger the share of its spend we count as waste, up to 50%. Without a score, we compare its energy per square foot with a typical building of its type.'],
+            ['4. Keep it realistic', 'We assume about 80% of that waste can be recovered with standard fixes, and show every figure as a range.'],
+            ['5. Split it by cause', 'Waste is shared across heating and cooling, air leaks, lighting, peak-demand charges and equipment left on. Recent permits for a type of work lower that share.'],
+            ['6. Compare with peers', 'Energy per square foot against every Chicago building of the same type in the city data, so you can see where yours stands.'],
+          ].map(([t, d]) => <Cell key={t} {...stampOf(t)} className="min-h-[190px]"><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 leading-relaxed">{d}</p></Cell>)}
+        </Grid>
+      </Section>
 
-      {/* Calculation Process Section */}
-      <section className="py-24 bg-bg">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-semibold text-primary mb-12 text-center tracking-tight">The Calculation Process</h2>
-          <div className="space-y-12">
-            {[
-              {
-                title: "1. Baseline Establishment",
-                description: "We extract your building's Site EUI (Energy Use Intensity) and Energy Star Score from the public record. This represents your current performance state."
-              },
-              {
-                title: "2. Potential Efficiency Target",
-                description: "We identify the 75th percentile performance for your specific building type in Chicago. This becomes our 'Practical Efficiency Target' — a level of performance already achieved by 25% of your peers."
-              },
-              {
-                title: "3. Energy Waste Quantification",
-                description: "The difference between your current EUI and the target EUI represents your 'Energy Waste' in BTUs and kWh. We then apply current ComEd and Peoples Gas commercial rate schedules to convert this waste into dollars."
-              },
-              {
-                title: "4. Actionable ROI Analysis",
-                description: "We apply industry-standard costs for common retrofits (LED, HVAC, Envelope) and subtract available utility rebates to calculate the net investment and payback period for each improvement."
-              }
-            ].map((step, idx) => (
-              <div key={idx} className="flex gap-6">
-                <div className="flex-shrink-0 w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center font-bold">
-                  {idx + 1}
-                </div>
-                <div>
-                  <h4 className="text-xl font-semibold text-primary mb-2 tracking-tight">{step.title}</h4>
-                  <p className="text-primary/60 leading-relaxed">{step.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className="py-24 bg-white border-t border-black/5 text-center">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-semibold text-primary mb-8 tracking-tight">Ready to see your building's analysis?</h2>
-          <Link 
-            to="/"
-            className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark text-white px-8 py-4 rounded-full font-medium text-lg transition-colors shadow-sm"
-          >
-            Analyze Your Building
-            <ArrowRight className="w-5 h-5" />
-          </Link>
+      <Section id="scoring" eyebrow="Opportunity score" title="How the 0 to 100 score is built" lead="The score ranks buildings worth a closer look. It adds five public signals, and every building page shows the points and the evidence for each. A high score is a reason to investigate, never proof that a retrofit will pay: poor performance can come from how a building is used, not from what can be fixed.">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-t border-primary/15 min-w-[640px]">
+            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Signal</th><th className="py-4 pr-4 font-normal">Points</th><th className="py-4 font-normal">How it is scored</th></tr></thead>
+            <tbody className="divide-y divide-primary/10 border-y border-primary/15">
+              {[['Performance gap vs peers', '0 to 35', 'Weather-normalized energy per sq ft against every Chicago building of the same type (at least 10 with data, otherwise all buildings). Points start above the 40th percentile and max out at the worst.'], ['Scale of energy spend', '0 to 20', 'Floor area on a log scale from 50,000 to 1.5M sq ft. Bigger spend means more dollars per fix.'], ['Recent trend', '0 to 15', 'Least-squares slope of energy per sq ft over the last five reported years. Rising use scores points. 2020 and 2021 may reflect lower occupancy.'], ['ENERGY STAR score', '0 to 15', 'Points below a score of 60. No points, and lower confidence, when no score is reported.'], ['Building age', '0 to 15', 'Before 1950: 15. 1950 to 1979: 11. 1980 to 1999: 6. Later: 2. Permits are checked on the building page before any assumption.']].map((r) => (
+                <tr key={r[0]}><td className="py-4 pr-4 font-medium">{r[0]}</td><td className="py-4 pr-4 tabular-nums">{r[1]}</td><td className="py-4 text-primary/65">{r[2]}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </section>
-    </div>
+        <p className="text-sm text-primary/60 mt-6">Bands: 60 and above High, 40 to 59 Medium, below 40 Low. Confidence is High when a building has three or more reported years, a peer group of 30 or more, weather-normalized data and an ENERGY STAR score, and drops as those are missing. Every building also gets a data completeness check of nine fields.</p>
+        <p className="text-sm text-primary/60 mt-3">Financial scenarios use the reported fuel split at editable rates, a savings share that closes the gap to the peer median (between 8% and 30%), a cost of about $0.25 per sq ft for each point of savings (deeper savings cost more), incentive share and discount rate. They show payback, NPV, ROI and a sensitivity grid, and are labeled modeled everywhere.</p>
+      </Section>
+
+      <Section eyebrow="Plans" title="How fixes are ranked" lead="Each fix gets a yearly saving, a cost estimate after typical utility incentives, and a payback. Fixes are ordered by payback, fastest first. Costs are Civic estimates, not contractor quotes: your plan gets real quotes from licensed contractors before anything is signed." />
+
+      <Section eyebrow="Confidence" title="How sure is each number?">
+        <Grid cols={3}>
+          {[['High', '12 months of bills or ComEd Green Button data, plus an ENERGY STAR score.'], ['Medium', "The city's benchmarking data alone. Good for a first look, not for a contract."], ['Low', 'Little reported data. A questionnaire gives a rough first estimate.']].map(([l, d]) => (
+            <Cell key={l} {...stampOf(l)} className="min-h-[160px]"><Eyebrow>{l} confidence</Eyebrow><p className="text-sm text-primary/70 mt-4">{d}</p></Cell>
+          ))}
+        </Grid>
+        <p className="text-xs text-primary/45 mt-4">Shared-savings agreements are signed only on a High-confidence baseline.</p>
+      </Section>
+
+      <Section eyebrow="Verification" title="How savings are proven" lead="Before work starts, we agree a baseline from 12 months of bills. After the work, each month is compared with the same month before it, adjusted for weather with heating and cooling degree days, following the IPMVP measurement method. Fees under a shared-savings agreement are billed only on that measured difference.">
+        <p className="text-sm text-primary/60">Three kinds of numbers are kept apart everywhere: <b className="font-medium">modeled</b> by Civic, <b className="font-medium">customer-reported</b> from bills you share, and <b className="font-medium">verified</b> against a signed baseline. See <Link to="/data-sources" className="underline">where the data comes from</Link> and the <Link to="/accuracy" className="underline">accuracy disclaimer</Link>.</p>
+      </Section>
+      <ClosingCTA />
+    </BrandPage>
   );
 }
+
+export default MethodologyPage;

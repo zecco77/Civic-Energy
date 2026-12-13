@@ -1,173 +1,80 @@
-import { ArrowRight, Building2, Zap, CloudRain, ShieldCheck, ExternalLink, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { BrandPage, PageHero, Section, Grid, Cell, ClosingCTA, Eyebrow , stampOf } from './brand';
+
+/* Where the data comes from, and how Civic works when public data is not available. */
+
+const SOURCES = [
+  ['City of Chicago Energy Benchmarking', 'Yearly energy use, floor area, type and ENERGY STAR score for 3,852 buildings, 2014 to 2023.', 'Buildings over 50,000 sq ft', 'https://data.cityofchicago.org/Environment-Sustainable-Development/Chicago-Energy-Benchmarking/xq83-jr8c'],
+  ['ComEd Green Button Connect My Data', 'Billing and 15-minute interval data, updated daily, once you authorize it.', 'Any ComEd customer', 'https://www.comed.com/'],
+  ['Your utility bills', '12 months of use and cost from a PDF or photo.', 'Everyone, including Peoples Gas customers', ''],
+  ['ENERGY STAR Portfolio Manager', 'The same data your building files with the City, shared from your account.', 'Buildings that benchmark', 'https://www.energystar.gov/buildings/benchmark'],
+  ['A short questionnaire', 'Type, size, age, heating fuel and hours.', 'Everyone', ''],
+  ['NREL ComStock and ResStock', 'Modelled energy use by building type, as a benchmark.', 'Any building type', 'https://www.nrel.gov/buildings/comstock'],
+  ['Cook County Assessor records', 'Size, age and use for almost every parcel.', 'All properties', 'https://www.cookcountyassessor.com/'],
+];
+
+const TECH = [
+  ['Chicago Energy Benchmarking (xq83-jr8c)', 'Socrata SODA API and bulk download', '3,852 buildings, 2014 to 2023, 28,000+ yearly records', 'Yearly, after the June 1 reporting deadline', 'Bundled. Every building, every year'],
+  ['Chicago Building Permits (ydr8-5enu)', 'Socrata SODA API', 'All City permits since 2006', 'Daily', 'Live lookup on each building page'],
+  ['Cook County Assessor parcels', 'Cook County open data API', 'All parcels in the county', 'Yearly', 'Live PIN match by address'],
+  ['ENERGY STAR Portfolio Manager', 'EPA web services, with the owner\'s sharing', 'Buildings that benchmark', 'Monthly or as entered', 'Planned'],
+  ['ComEd Green Button Connect My Data', 'Utility authorization (OAuth)', 'ComEd customers who authorize', 'Daily, 15-minute intervals', 'Planned. Bill upload works today'],
+  ['Utility bills', 'Upload: PDF, photo or CSV', 'Any building', 'When shared', 'Live. Read automatically'],
+  ['US Census (ACS)', 'Census API', 'Every tract', 'Yearly', 'Planned, for neighborhood context'],
+];
 
 export function DataSourcesPage() {
   return (
-    <div className="bg-bg text-primary min-h-screen">
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-8 border border-primary/20">
-          Data Sources
+    <BrandPage>
+      <PageHero art="data" eyebrow="Data sources" title={<>Public data to start. Your data to be sure.</>} lead="The city's benchmarking data gives any large Chicago building a free first look. Bills and utility data you share make the numbers exact, and work for buildings the city does not cover." />
+
+      <Section eyebrow="What we use" title="Ranked from most to least precise">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-t border-primary/15 min-w-[720px]">
+            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Source</th><th className="py-4 pr-4 font-normal">What it gives</th><th className="py-4 font-normal">Who it covers</th></tr></thead>
+            <tbody className="divide-y divide-primary/10 border-y border-primary/15">
+              {SOURCES.map(([n, d, w, href]) => (
+                <tr key={n}><td className="py-4 pr-4 font-medium">{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-primary/30">{n}</a> : n}</td><td className="py-4 pr-4 text-primary/65">{d}</td><td className="py-4 text-primary/65">{w}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <h1 className="text-5xl md:text-7xl font-semibold tracking-tight mb-8 max-w-4xl mx-auto leading-tight text-primary">
-          Built on verified Chicago data.
-        </h1>
-        <p className="text-xl text-primary/60 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Civic Energy connects public building data, utility rates, and weather records to show you exactly where your money is going.
-        </p>
-      </section>
+      </Section>
 
-      {/* Primary Data Sources Section */}
-      <section className="py-24 bg-white border-y border-black/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Building2 className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-semibold text-primary tracking-tight">Chicago Energy Benchmarking</h3>
-              <p className="text-primary/60 leading-relaxed text-sm">
-                Official energy performance records for Chicago commercial buildings. This data provides a verified baseline of your building's actual energy consumption.
-              </p>
-              <a 
-                href="https://data.cityofchicago.org/Environment-Sustainable-Development/Chicago-Energy-Benchmarking/7crp-atry" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-accent font-medium hover:underline text-sm"
-              >
-                View Source Data <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-            
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Building2 className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-semibold text-primary tracking-tight">Chicago Residential Data</h3>
-              <p className="text-primary/60 leading-relaxed text-sm">
-                Comprehensive data for residential building management and commercial applications throughout Chicago. Used for evaluating regional footprint targets.
-              </p>
-              <a 
-                href="https://data.cityofchicago.org/Community-Economic-Development/Residential/pa69-gxc6/about_data" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-accent font-medium hover:underline text-sm"
-              >
-                View Source Data <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
 
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Building2 className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-semibold text-primary tracking-tight">Cook County Assessor Modeling</h3>
-              <p className="text-primary/60 leading-relaxed text-sm">
-                Archived residential modeling data from the Cook County Assessor. Useful for understanding historical valuation properties, building age, and structural footprint details.
-              </p>
-              <a 
-                href="https://datacatalog.cookcountyil.gov/Property-Taxation/Assessor-Archived-05-11-2022-Residential-Modeling-/8f9d-wy2d/about_data" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-accent font-medium hover:underline text-sm"
-              >
-                View Source Data <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Building2 className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-semibold text-primary tracking-tight">Chicago Building Permits</h3>
-              <p className="text-primary/60 leading-relaxed text-sm">
-                Real-time tracking of building permits issued by the City of Chicago. Crucial for timeline estimation, contractor checks, and validating reported work scopes.
-              </p>
-              <a 
-                href="https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu/about_data" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-accent font-medium hover:underline text-sm"
-              >
-                View Source Data <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Zap className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-semibold text-primary tracking-tight">ComEd & Peoples Gas Rates</h3>
-              <p className="text-primary/60 leading-relaxed text-sm">
-                Current commercial tariffs and incentive program data. We use these to translate energy waste into actual dollars lost.
-              </p>
-              <a 
-                href="https://www.comed.com/MyAccount/MyService/Pages/RatesTariffs.aspx" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-accent font-medium hover:underline text-sm"
-              >
-                View ComEd Rates <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-            <div className="space-y-6">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <CloudRain className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-semibold text-primary tracking-tight">NOAA Weather Station</h3>
-              <p className="text-primary/60 leading-relaxed text-sm">
-                Historical degree day data for accurate weather normalization. This ensures we distinguish between a cold winter and an inefficient system.
-              </p>
-              <a 
-                href="https://www.ncdc.noaa.gov/cdo-web/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-accent font-medium hover:underline text-sm"
-              >
-                View NOAA Data <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-          </div>
+      <Section eyebrow="For technical buyers" title="Access, license and refresh for each source">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-t border-primary/15 min-w-[860px]">
+            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Source</th><th className="py-4 pr-4 font-normal">Access</th><th className="py-4 pr-4 font-normal">Coverage and history</th><th className="py-4 pr-4 font-normal">Refresh</th><th className="py-4 font-normal">In Civic today</th></tr></thead>
+            <tbody className="divide-y divide-primary/10 border-y border-primary/15">
+              {TECH.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i} className={`py-4 pr-4 ${i ? 'text-primary/65' : 'font-medium'}`}>{c}</td>)}</tr>)}
+            </tbody>
+          </table>
         </div>
-      </section>
+        <p className="text-xs text-primary/45 mt-4">Licensing: City of Chicago and Cook County portal data are published under each portal's open data terms. Utility data is used only with the customer's authorization. Check each portal's terms before redistributing.</p>
+      </Section>
 
-      {/* Data Accuracy Section */}
-      <section className="py-24 bg-bg">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-semibold text-primary mb-8 tracking-tight">Data Accuracy and Confidence</h2>
-          <p className="text-lg text-primary/70 leading-relaxed mb-12">
-            Every financial estimate is clearly labeled with confidence levels and data sources. We prioritize accuracy and transparency in all our calculations.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-white rounded-3xl p-8 border border-black/5 shadow-sm text-left">
-              <h4 className="text-xl font-semibold text-primary mb-4 tracking-tight">High Confidence</h4>
-              <p className="text-primary/60 leading-relaxed">
-                Buildings with verified benchmarking data and complete utility records. These estimates are highly accurate and can be used for financial planning.
-              </p>
-            </div>
-            <div className="bg-white rounded-3xl p-8 border border-black/5 shadow-sm text-left">
-              <h4 className="text-xl font-semibold text-primary mb-4 tracking-tight">Medium Confidence</h4>
-              <p className="text-primary/60 leading-relaxed">
-                Buildings with estimated data based on NREL/EIA benchmarks. These estimates provide a good starting point but should be verified with actual utility bills.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Section eyebrow="How it fits together" title="From raw records to a decision">
+        <Grid cols={4}>
+          {[['Ingest', 'City benchmarking data bundled and refreshed each release. Permits and parcels looked up live.'], ['Resolve identity', 'Every year of a building joined under one Civic ID (CIV-CHI-xxxxxx), matched to parcel and permits by address.'], ['Validate and score', 'Out-of-range values dropped, nine-field completeness check, confidence level, opportunity score with evidence.'], ['Decide and verify', 'Financial scenarios, portfolios, pipeline and reports. Savings verified against a signed, weather-adjusted baseline.']].map(([t, d], k) => (
+            <Cell key={t} stamp={['Database', 'Layers', 'Gauge', 'BadgeCheck'][k]} label={`Step ${k + 1}`} tone={k % 2 ? 'green' : 'orange'} className="min-h-[220px]"><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 leading-relaxed">{d}</p></Cell>
+          ))}
+        </Grid>
+      </Section>
 
-      {/* CTA Section */}
-      <section className="py-24 bg-white border-t border-black/5 text-center">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-semibold text-primary mb-8 tracking-tight">Ready to see your building's analysis?</h2>
-          <Link 
-            to="/"
-            className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark text-white px-8 py-4 rounded-full font-medium text-lg transition-colors shadow-sm"
-          >
-            Analyze Your Building
-            <ArrowRight className="w-5 h-5" />
-          </Link>
-        </div>
-      </section>
-    </div>
+      <Section eyebrow="Rates and weather" title="What turns energy into dollars">
+        <Grid cols={3}>
+          {[['Utility rates', 'Typical ComEd electricity and Peoples Gas commercial rates, replaced by your own rates once you share bills.'], ['Weather', 'Heating and cooling degree days for Chicago, so a cold winter is not mistaken for a leaky building.'], ['Permits', 'City building permits for recent HVAC, envelope or lighting work, which lower the waste we assume for that area.']].map(([t, d]) => (
+            <Cell key={t} {...stampOf(t)} className="min-h-[170px]"><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3">{d}</p></Cell>
+          ))}
+        </Grid>
+      </Section>
+
+      <Section eyebrow="Privacy" title="Your data stays yours" lead="The first report uses public data only. Bills and utility data you share are private to your account, used only for your building, and never sold.">
+        <Eyebrow>The city dataset is bundled with the site, so search and comparisons keep working even if the city's portal changes.</Eyebrow>
+      </Section>
+      <ClosingCTA />
+    </BrandPage>
   );
 }
+
+export default DataSourcesPage;

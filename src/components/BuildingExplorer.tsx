@@ -7,7 +7,7 @@ import {
   CheckCircle2, Info, ArrowRight, Lock, FileText,
   Cloud, Sun, Droplets, Sparkles, Brain, Target, Lightbulb,
   Plus
-} from 'lucide-react';
+} from '../icons';
 import { 
   ResponsiveContainer, 
   BarChart, 
@@ -44,8 +44,7 @@ const MetricTooltip = ({ title, tooltip, titleClassName = "text-[10px] text-prim
   </div>
 );
 import { getWeatherData, WeatherData } from '../services/weatherService';
-import { auth } from '../firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onSession, findPortfolio, addPortfolio, deletePortfolio, Session } from '../lib/backend';
 
 interface BuildingExplorerProps {
   building: BenchmarkingData;
@@ -56,7 +55,8 @@ interface BuildingExplorerProps {
 }
 
 export function BuildingExplorer({ building, onClose, onReviewReport, formatValue, confidenceScore = 'Medium' }: BuildingExplorerProps) {
-  const financials = calculateFinancials(building);
+  const [buildingPermits, setBuildingPermits] = useState<BuildingPermit[]>([]);
+  const financials = calculateFinancials(building, buildingPermits);
   const [buildingSize, setBuildingSize] = useState('');
   const [electricityUsage, setElectricityUsage] = useState('');
   const [footprintResult, setFootprintResult] = useState<number | null>(null);
@@ -67,7 +67,7 @@ export function BuildingExplorer({ building, onClose, onReviewReport, formatValu
   const [cookCountyData, setCookCountyData] = useState<CookCountyProperty | null>(null);
   const [assessorData, setAssessorData] = useState<CookCountyAssessorData | null>(null);
   const [assessorResidentialData, setAssessorResidentialData] = useState<CookCountyResidentialModel | null>(null);
-  const [buildingPermits, setBuildingPermits] = useState<BuildingPermit[]>([]);
+  const [sessionUser, setSessionUser] = useState<Session | null>(null);
   const [isInPortfolio, setIsInPortfolio] = useState(false);
   const [isTracking, setIsTracking] = useState(false);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
@@ -77,6 +77,8 @@ export function BuildingExplorer({ building, onClose, onReviewReport, formatValu
       getWeatherData(building.latitude, building.longitude, forecastDate).then(setWeather);
     }
   }, [building.latitude, building.longitude, forecastDate]);
+
+  const [portfolioDocId, setPortfolioDocId] = useState<string | null>(null);
 
   useEffect(() => {
     if (building.address) {
@@ -92,38 +94,65 @@ export function BuildingExplorer({ building, onClose, onReviewReport, formatValu
       });
     }
 
-    // Check portfolio/tracking status if logged in
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        // We'll use mock data for now since we don't have a database setup yet
-        setIsInPortfolio(false);
+    const stopSession = onSession(async (s) => {
+      setSessionUser(s);
+      if (s) {
+        try {
+          const found = await findPortfolio(building.id);
+          setIsInPortfolio(!!found);
+          setPortfolioDocId(found);
+        } catch (error) {
+          console.warn("Could not check portfolio:", error);
+        }
         setIsTracking(false);
+      } else {
+        setIsInPortfolio(false);
+        setPortfolioDocId(null);
       }
     });
 
-    return () => unsubscribe();
+    return () => stopSession();
   }, [building.latitude, building.longitude, building.address, building.id, building.row_id]);
 
   const handleAddToPortfolio = async () => {
-    if (!auth.currentUser) {
-      alert('Please log in to add buildings to your portfolio.');
+    if (!sessionUser) {
+      window.location.hash = '#/login';
       return;
     }
 
     setLoadingAction('portfolio');
     try {
-      // We'll use mock data for now since we don't have a database setup yet
-      setIsInPortfolio(!isInPortfolio);
+      if (isInPortfolio && portfolioDocId) {
+        await deletePortfolio(portfolioDocId);
+        setIsInPortfolio(false);
+        setPortfolioDocId(null);
+      } else {
+        const newId = await addPortfolio({
+          buildingId: building.id,
+          propertyName: building.property_name || "",
+          address: building.address || "",
+          propertyType: building.primary_property_type || "",
+          sqFt: parseFloat(building.gross_floor_area_buildings_sq_ft || "0"),
+          yearBuilt: parseInt(building.year_built || "0", 10),
+          energyStarScore: parseFloat(building.energy_star_score || "0"),
+          ghgEmissions: parseFloat(building.total_ghg_emissions_metric_tons_co2e || "0"),
+          customName: building.property_name || building.address,
+          latitude: building.latitude || "",
+          longitude: building.longitude || "",
+        });
+        setIsInPortfolio(true);
+        setPortfolioDocId(newId);
+      }
     } catch (error) {
-      console.error('Error adding to portfolio:', error);
+      console.error("Could not update portfolio:", error);
     } finally {
       setLoadingAction(null);
     }
   };
 
   const handleToggleTracking = async () => {
-    if (!auth.currentUser) {
-      alert('Please log in to enable live tracking.');
+    if (!sessionUser) {
+      window.location.hash = '#/login';
       return;
     }
 
@@ -562,7 +591,7 @@ export function BuildingExplorer({ building, onClose, onReviewReport, formatValu
                   <div>
                     <p className="text-xs font-bold text-blue-900 mb-0.5">Tax Incentive Opportunity</p>
                     <p className="text-[10px] text-blue-800 leading-relaxed">
-                      Upgrading lighting to LED qualifies for a $1.80/sqft federal tax deduction under Section 179D.
+                      LED upgrades usually qualify for ComEd lighting incentives. The federal 179D deduction ends for projects starting after June 30, 2026.
                     </p>
                   </div>
                 </div>

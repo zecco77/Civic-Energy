@@ -2,32 +2,33 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Check if the user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Check if user owns the resource
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     match /portfolioBuildings/{docId} {
-      allow read: if isAuthenticated() && resource.data.uid == request.auth.uid;
-      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
-      allow update: if isAuthenticated() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
-      allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+
+    // Orders, agreements, portfolios, pipeline and saved searches: each person sees only their own rows.
+    match /{kind}/{docId} {
+      allow read, update, delete: if kind in ['orders', 'agreements', 'portfolios', 'pipeline', 'searches']
+        && request.auth != null && resource.data.uid == request.auth.uid
+        && (request.method != 'update' || request.resource.data.uid == request.auth.uid);
+      allow create: if kind in ['orders', 'agreements', 'portfolios', 'pipeline', 'searches']
+        && request.auth != null && request.resource.data.uid == request.auth.uid;
     }
 
     match /waitlist/{entryId} {
       allow create: if true;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

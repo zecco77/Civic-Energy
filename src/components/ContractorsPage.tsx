@@ -1,7 +1,11 @@
-import { ArrowRight, CheckCircle2, ShieldCheck, MapPin, Star, Clock, Wrench, Zap, Building2, Search, ExternalLink } from 'lucide-react';
+import { PageHero } from './brand';
+import { ArrowRight, CheckCircle2, ShieldCheck, MapPin, Star, Clock, Wrench, Zap, Building2, Search, ExternalLink } from '../icons';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { useState, useRef } from 'react';
+import { CONTRACTOR_DIRECTORY, LICENSE_LOOKUP_URL, quoteRequestText } from '../data/contractors';
+import { QuoteRequest } from './QuoteRequest';
+import { BrandSelect } from './Select';
 
 const CONTRACTOR_CATEGORIES = [
   {
@@ -58,145 +62,13 @@ const CONTRACTOR_CATEGORIES = [
   }
 ];
 
-const AUTHORIZED_CONTRACTORS = [
-  {
-    id: 'hvac-1',
-    name: 'Deljo Heating & Cooling',
-    category: 'HVAC Upgrades',
-    rating: 4.9,
-    reviews: 128,
-    avgCost: '$15k - $45k',
-    license: '#055-123456',
-    responseTime: 'Typically responds within 2 hours',
-    link: 'https://www.deljoheating.com/'
-  },
-  {
-    id: 'hvac-2',
-    name: 'Four Seasons Heating & Cooling',
-    category: 'HVAC Upgrades',
-    rating: 4.8,
-    reviews: 342,
-    avgCost: '$12k - $50k',
-    license: '#055-987654',
-    responseTime: 'Typically responds within 4 hours',
-    link: 'https://www.fourseasonsheatingcooling.com/'
-  },
-  {
-    id: 'hvac-3',
-    name: 'ARS / Rescue Rooter Illinois',
-    category: 'HVAC Upgrades',
-    rating: 4.6,
-    reviews: 215,
-    avgCost: '$10k - $40k',
-    license: '#055-112233',
-    responseTime: 'Typically responds within 24 hours',
-    link: 'https://www.ars.com/chicago'
-  },
-  {
-    id: 'lighting-1',
-    name: 'Eco Engineering Inc.',
-    category: 'Lighting and Controls',
-    rating: 4.9,
-    reviews: 85,
-    avgCost: '$5k - $25k',
-    license: '#055-456789',
-    responseTime: 'Typically responds within 24 hours',
-    link: 'https://www.ecoengineering.com/'
-  },
-  {
-    id: 'lighting-2',
-    name: 'Chicago Lightworks',
-    category: 'Lighting and Controls',
-    rating: 4.7,
-    reviews: 64,
-    avgCost: '$8k - $30k',
-    license: '#055-654321',
-    responseTime: 'Typically responds within 12 hours',
-    link: 'https://www.chicagolightworks.com/'
-  },
-  {
-    id: 'lighting-3',
-    name: 'Midwest Light Energy',
-    category: 'Lighting and Controls',
-    rating: 4.8,
-    reviews: 92,
-    avgCost: '$10k - $40k',
-    license: '#055-789012',
-    responseTime: 'Typically responds within 4 hours',
-    link: 'https://midwestlightenergy.com/'
-  },
-  {
-    id: 'envelope-1',
-    name: 'USA Insulation of Chicago',
-    category: 'Building Envelope',
-    rating: 4.8,
-    reviews: 112,
-    avgCost: '$10k - $35k',
-    license: '#055-112233',
-    responseTime: 'Typically responds within 4 hours',
-    link: 'https://www.usainsulation.net/chicago/'
-  },
-  {
-    id: 'envelope-2',
-    name: 'Green Attic Insulation',
-    category: 'Building Envelope',
-    rating: 4.9,
-    reviews: 205,
-    avgCost: '$8k - $20k',
-    license: '#055-334455',
-    responseTime: 'Typically responds within 2 hours',
-    link: 'https://greenattic.com/'
-  },
-  {
-    id: 'envelope-3',
-    name: 'Dr. Energy Saver Chicago',
-    category: 'Building Envelope',
-    rating: 4.7,
-    reviews: 156,
-    avgCost: '$12k - $40k',
-    license: '#055-556677',
-    responseTime: 'Typically responds within 24 hours',
-    link: 'https://www.drenergysaver.com/'
-  },
-  {
-    id: 'auditors-1',
-    name: 'Priority Energy',
-    category: 'Energy Auditors',
-    rating: 5.0,
-    reviews: 45,
-    avgCost: '$1k - $5k',
-    license: '#055-998877',
-    responseTime: 'Typically responds within 24 hours',
-    link: 'https://www.priorityenergy.com/'
-  },
-  {
-    id: 'auditors-2',
-    name: 'Chicago Energy Consultants',
-    category: 'Energy Auditors',
-    rating: 4.9,
-    reviews: 78,
-    avgCost: '$1.5k - $6k',
-    license: '#055-887766',
-    responseTime: 'Typically responds within 12 hours',
-    link: 'https://www.chicagoenergyconsultants.com/'
-  },
-  {
-    id: 'auditors-3',
-    name: 'Certasun',
-    category: 'Energy Auditors',
-    rating: 4.8,
-    reviews: 312,
-    avgCost: '$2k - $8k',
-    license: '#055-776655',
-    responseTime: 'Typically responds within 4 hours',
-    link: 'https://certasun.com/'
-  }
-];
+const AUTHORIZED_CONTRACTORS = CONTRACTOR_DIRECTORY;
 
 const CATEGORIES = ['HVAC Upgrades', 'Building Envelope', 'Lighting and Controls', 'Energy Auditors'];
 
 export function ContractorsPage() {
   const [showResults, setShowResults] = useState(false);
+  const [quote, setQuote] = useState<{ text: string; name?: string; link?: string; title?: string; subject?: string } | null>(null);
   const [activeTab, setActiveTab] = useState(CATEGORIES[0]);
   const resultsRef = useRef<HTMLDivElement>(null);
   
@@ -226,25 +98,23 @@ export function ContractorsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-      // Reset form after 5 seconds
-      setTimeout(() => {
-        setIsSubmitted(false);
-        setFormData({
-          businessName: '',
-          licenseNumber: '',
-          specialties: [],
-          serviceArea: '',
-          projectSize: '$10k - $50k'
-        });
-      }, 5000);
-    }, 1500);
+    setQuote({
+      title: 'Apply as a contractor',
+      subject: 'Contractor application: ' + (formData.businessName || 'Civic Energy'),
+      text: [
+        'Contractor application for Civic Energy',
+        '',
+        'Business name: ' + formData.businessName,
+        'City of Chicago license number: ' + formData.licenseNumber,
+        'Specialties: ' + (formData.specialties.join(', ') || 'not given'),
+        'Service area: ' + formData.serviceArea,
+        'Typical project size: ' + formData.projectSize,
+        '',
+        'I can provide proof of insurance and three references.',
+      ].join('\n'),
+    });
   };
+
 
   const filteredContractors = AUTHORIZED_CONTRACTORS.filter(c => c.category === activeTab);
 
@@ -257,18 +127,9 @@ export function ContractorsPage() {
 
   return (
     <div className="bg-bg text-primary min-h-screen">
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-8 border border-primary/20">
-          Vetted Chicago Professionals
-        </div>
-        <h1 className="text-5xl md:text-7xl font-semibold tracking-tight mb-8 max-w-4xl mx-auto leading-tight text-primary">
-          The right contractor for your exact improvement.
-        </h1>
-        <p className="text-xl text-primary/60 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Every contractor on Civic Energy is license-verified through the Illinois DFPR, reviewed by Chicago building owners, and briefed on ComEd and Peoples Gas rebate claim processes.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+      {quote && <QuoteRequest text={quote.text} contractorName={quote.name} contractorLink={quote.link} title={quote.title} subject={quote.subject} onClose={() => setQuote(null)} />}
+      <PageHero art="contractors" eyebrow="Contractors" title={<>The right licensed contractor for every fix</>} lead="Each fix in your plan routes to one trade. Before any introduction, Civic checks an active City of Chicago license, insurance and three references, and lists the ComEd and Peoples Gas rebates that apply.">
+<div className="flex flex-col sm:flex-row items-start gap-4">
           <button 
             onClick={handleFindContractors}
             className="w-full sm:w-auto bg-accent hover:bg-accent-dark text-white px-8 py-4 rounded-full font-medium text-lg transition-colors shadow-sm"
@@ -282,7 +143,7 @@ export function ContractorsPage() {
             Join as a Contractor
           </button>
         </div>
-      </section>
+      </PageHero>
 
       {/* Results Section */}
       <AnimatePresence>
@@ -360,9 +221,9 @@ export function ContractorsPage() {
               <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mb-6">
                 <ShieldCheck className="w-7 h-7 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold text-primary mb-3 tracking-tight">License Verified</h3>
+              <h3 className="text-xl font-semibold text-primary mb-3 tracking-tight">License Checked</h3>
               <p className="text-primary/60 leading-relaxed text-sm">
-                Every contractor listing displays their Illinois DFPR license number, insurance status, and BPI certification where applicable.
+                Civic confirms an active City of Chicago license and insurance before introducing a contractor. You can check any license yourself in the City's lookup.
               </p>
             </div>
             <div className="bg-bg rounded-3xl p-8 border border-black/5 shadow-sm">
@@ -371,7 +232,7 @@ export function ContractorsPage() {
               </div>
               <h3 className="text-xl font-semibold text-primary mb-3 tracking-tight">Rebate-Fluent</h3>
               <p className="text-primary/60 leading-relaxed text-sm">
-                Contractors on our platform are trained on ComEd and Peoples Gas rebate processes. They handle paperwork so you capture the full incentive.
+                Every plan lists the ComEd and Peoples Gas rebates for each fix, and partners agree to file the paperwork so you capture the full incentive.
               </p>
             </div>
           </div>
@@ -407,37 +268,36 @@ export function ContractorsPage() {
                       {contractor.category}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 bg-bg px-2 py-1 rounded-lg border border-black/5 shrink-0">
-                    <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                    <span className="text-sm font-semibold text-primary">{contractor.rating}</span>
-                    <span className="text-xs text-primary/60">({contractor.reviews})</span>
-                  </div>
+
                 </div>
                 
                 <div className="space-y-3 mb-6 flex-grow">
                   <div className="flex items-center gap-2 text-sm text-primary/70">
                     <Building2 className="w-4 h-4 shrink-0" />
-                    <span>Avg. Project: {contractor.avgCost}</span>
+                    <span>{contractor.typicalProject}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-primary/70">
                     <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                    <span>DFPR License: {contractor.license}</span>
+                    <a href={LICENSE_LOOKUP_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">Check license with the City of Chicago</a>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-primary/70">
                     <Clock className="w-4 h-4 shrink-0" />
-                    <span>{contractor.responseTime}</span>
+                    <span>Listed contractor, not yet a verified Civic partner</span>
                   </div>
                 </div>
                 
-                <a 
-                  href={contractor.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full bg-bg hover:bg-accent text-primary hover:text-white px-4 py-3 rounded-full font-medium text-sm transition-colors flex items-center justify-center gap-2 group-hover:bg-accent group-hover:text-white border border-black/5 group-hover:border-primary"
-                >
-                  Request Quote
-                  <ArrowRight className="w-4 h-4" />
-                </a>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setQuote({ text: quoteRequestText({ building: 'My building', action: contractor.category, contractor: contractor.name }), name: contractor.name, link: contractor.link })}
+                    className="bg-accent text-white px-4 py-3 rounded-full font-medium text-sm transition-colors flex items-center justify-center gap-2 min-h-[44px]"
+                  >
+                    Request quote
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <a href={contractor.link} target="_blank" rel="noopener noreferrer" className="bg-bg text-primary px-4 py-3 rounded-full font-medium text-sm flex items-center justify-center border border-black/5 min-h-[44px]">
+                    Website
+                  </a>
+                </div>
               </div>
             ))}
           </div>
@@ -532,7 +392,7 @@ export function ContractorsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-primary/70 mb-1">DFPR License Number</label>
+                  <label className="block text-sm font-medium text-primary/70 mb-1">City of Chicago License Number</label>
                   <input 
                     type="text" 
                     name="licenseNumber"
@@ -574,7 +434,7 @@ export function ContractorsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-primary/70 mb-1">Avg. Project Size</label>
-                    <select 
+                    <BrandSelect 
                       name="projectSize"
                       value={formData.projectSize}
                       onChange={handleInputChange}
@@ -583,7 +443,7 @@ export function ContractorsPage() {
                       <option value="$10k - $50k">$10k - $50k</option>
                       <option value="$50k - $100k">$50k - $100k</option>
                       <option value="$100k+">$100k+</option>
-                    </select>
+                    </BrandSelect>
                   </div>
                 </div>
                 <div className="mt-8 text-center pt-4">

@@ -1,149 +1,89 @@
-import { ArrowRight, Search, Zap, BarChart3, Wrench, LineChart, CheckCircle2, Building2, CloudRain, FileText, Activity } from 'lucide-react';
-import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
+import { BrandPage, PageHero, Section, Btn, Grid, Cell, ClosingCTA, Eyebrow, INK, ACCENT , stampOf } from './brand';
+import { LICENSE_LOOKUP_URL } from '../data/contractors';
+
+/* How it works: the owner journey from the strategy doc, from finding the building to verified savings. */
+
+const JOURNEY = [
+  ['Find the building', "Search any of the 3,852 Chicago buildings in the city's benchmarking data, or enter your bills if yours is not in it."],
+  ['See the loss', 'Yearly and monthly dollars lost, compared with similar Chicago buildings of the same type.'],
+  ['Pick the fixes', 'Ranked by payback. Each one tagged with its rebate: ComEd for electric work, Peoples Gas for gas work, C-PACE for larger projects.'],
+  ['Get matched', 'Each fix maps to one contractor trade. Request quotes from licensed contractors in that trade.'],
+  ['Sign', 'One agreement with Civic, shared savings or a fixed fee. A separate install contract between you and the contractor.'],
+  ['Verify', '12 months after the work, each bill is compared with a weather-adjusted baseline before any savings share is billed.'],
+];
+
+const ROUTING = [
+  ['LED lighting and controls', 'Lighting and controls', 'ComEd'],
+  ['Heating and cooling tune-up, rooftop unit controls, drives', 'HVAC and mechanical', 'ComEd for fans and motors, Peoples Gas for heating'],
+  ['Air sealing and insulation', 'Building envelope', 'Peoples Gas'],
+  ['Boiler or water heater replacement', 'HVAC and mechanical', 'Peoples Gas'],
+  ['Building automation, retro-commissioning', 'Controls or energy engineer', 'ComEd and Peoples Gas'],
+  ['Not sure where to start', 'Energy auditor', 'Free ComEd and Peoples Gas assessments first'],
+];
+
+const SOURCES = [
+  ['High', '12 months of bills or ComEd Green Button data', 'Real use and cost, month by month. Required before a shared-savings agreement is signed.'],
+  ['Medium', "The city's benchmarking data or your ENERGY STAR Portfolio Manager account", 'What the building reports to the City every year.'],
+  ['Low', 'A short questionnaire: type, size, age, heating fuel, hours', 'Good enough for a first estimate when nothing else exists.'],
+];
 
 export function PlatformPage() {
   return (
-    <div className="bg-bg text-primary min-h-screen">
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-8 border border-primary/20">
-          How It Works
+    <BrandPage>
+      <PageHero art="platform" eyebrow="How it works" title={<>From your building's number to a verified bill</>} lead="Civic carries one building through four steps, diagnose, plan, fix and verify, with one partner from start to finish. Every screen ends in a next step you can take today.">
+        <Btn to="/search">Find my building</Btn>
+        <Btn to="/pricing" variant="ghost">See pricing</Btn>
+      </PageHero>
+
+      <Section eyebrow="The owner journey" title="Six steps, one partner">
+        <Grid cols={3}>
+          {JOURNEY.map(([t, d], i) => (
+            <Cell key={t} {...stampOf(t)} className="min-h-[220px]">
+              <p className="font-geist text-xl">{t}</p>
+              <p className="text-sm text-primary/65 mt-2 leading-relaxed">{d}</p>
+            </Cell>
+          ))}
+        </Grid>
+      </Section>
+
+      <Section eyebrow="Plan to installed" title="Every fix routes to the right trade and the right rebate" lead="You never have to work out who does what. Each action in your plan comes with the contractor trade that installs it and the utility program that helps pay for it.">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-t border-primary/15">
+            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Fix</th><th className="py-4 pr-4 font-normal">Contractor trade</th><th className="py-4 font-normal">Rebate source</th></tr></thead>
+            <tbody className="divide-y divide-primary/10 border-y border-primary/15">
+              {ROUTING.map((r) => <tr key={r[0]}><td className="py-4 pr-4 font-medium">{r[0]}</td><td className="py-4 pr-4 text-primary/65">{r[1]}</td><td className="py-4 text-primary/65">{r[2]}</td></tr>)}
+            </tbody>
+          </table>
         </div>
-        <h1 className="text-5xl md:text-7xl font-semibold tracking-tight mb-8 max-w-4xl mx-auto leading-tight text-primary">
-          From address to action plan in under 3 seconds.
-        </h1>
-        <p className="text-xl text-primary/60 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Civic Energy connects public building data, utility rates, and AI analysis to show you exactly where your money is going — and how to get it back.
-        </p>
-        <Link 
-          to="/"
-          className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark text-white px-8 py-4 rounded-full font-medium text-lg transition-colors shadow-sm"
-        >
-          Analyze Your Building
-          <ArrowRight className="w-5 h-5" />
-        </Link>
-      </section>
+        <p className="text-xs text-primary/45 mt-4">Federal 179D and 25C incentives have ended for new projects, so utility rebates and C-PACE now do most of the work. Rebate amounts change, so your plan lists the program and you confirm the current amount.</p>
+      </Section>
 
-      {/* Four-Step Process Section */}
-      <section id="how-it-works" className="py-24 bg-white border-y border-black/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[
-              {
-                step: "01",
-                title: "Enter Your Address",
-                description: "We instantly pull your building's energy benchmarking data from Chicago's public records database — no forms, no utility login required."
-              },
-              {
-                step: "02",
-                title: "See Your Losses",
-                description: "We calculate your annual energy waste in dollars using ComEd rates, building size, type, and Chicago weather patterns. Real numbers, not averages."
-              },
-              {
-                step: "03",
-                title: "Get Your Action Plan",
-                description: "We rank your top savings opportunities by return on investment, payback period, and available rebates — so you know exactly where to start."
-              },
-              {
-                step: "04",
-                title: "Execute and Track",
-                description: "Connect with vetted Chicago contractors, claim your rebates, and watch your dashboard as predicted savings become real savings month by month."
-              }
-            ].map((item, idx) => (
-              <div key={idx} className="bg-bg rounded-3xl p-8 border border-black/5 relative overflow-hidden group hover:border-primary/30 transition-colors shadow-sm">
-                <div className="text-primary font-mono text-xl mb-4 font-medium">{item.step}</div>
-                <h3 className="text-xl font-semibold text-primary mb-3 tracking-tight">{item.title}</h3>
-                <p className="text-primary/60 leading-relaxed text-sm">{item.description}</p>
-              </div>
-            ))}
-          </div>
+      <Section eyebrow="Vetted contractors" title="Licensed, insured, and accountable" lead="A contractor partner must hold an active City of Chicago license, show proof of insurance and give three references. Partners with two complaints are removed.">
+        <div className="flex flex-wrap gap-3">
+          <Btn to="/contractors">Browse contractors</Btn>
+          <Btn href={LICENSE_LOOKUP_URL} variant="ghost">City license lookup</Btn>
         </div>
-      </section>
+      </Section>
 
-      {/* Data Sources Trust Section */}
-      <section className="py-24 bg-bg text-primary">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-semibold mb-16 tracking-tight">Built on verified Chicago data.</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-5xl mx-auto mb-12">
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Building2 className="w-7 h-7" />
-              </div>
-              <h4 className="font-semibold text-primary">City of Chicago Benchmarking Ordinance Data</h4>
-              <p className="text-sm text-primary/60 leading-relaxed">Official energy performance records for Chicago commercial buildings.</p>
-            </div>
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <Zap className="w-7 h-7" />
-              </div>
-              <h4 className="font-semibold text-primary">ComEd and Peoples Gas Rate Schedules</h4>
-              <p className="text-sm text-primary/60 leading-relaxed">Current commercial tariffs and incentive program data.</p>
-            </div>
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                <CloudRain className="w-7 h-7" />
-              </div>
-              <h4 className="font-semibold text-primary">NOAA Chicago Weather Station</h4>
-              <p className="text-sm text-primary/60 leading-relaxed">Historical degree day data for accurate weather normalization.</p>
-            </div>
-          </div>
-          <p className="text-sm text-primary/40">All financial estimates are clearly labeled with confidence levels and data sources.</p>
-        </div>
-      </section>
+      <Section eyebrow="Your data" title="The more real data, the more certain the numbers" lead="Public data starts the conversation. Your own bills make it exact. Every building page shows how sure its numbers are.">
+        <Grid cols={3}>
+          {SOURCES.map(([lvl, src, d]) => (
+            <Cell key={lvl} {...stampOf(lvl)} className="min-h-[200px]">
+              <Eyebrow>{lvl} confidence</Eyebrow>
+              <p className="font-geist text-xl mt-4">{src}</p>
+              <p className="text-sm text-primary/65 mt-3">{d}</p>
+            </Cell>
+          ))}
+        </Grid>
+      </Section>
 
-      {/* Feature Deep Dive Section */}
-      <section className="py-24 bg-white border-y border-black/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="bg-bg border border-black/5 rounded-[2rem] p-8 md:p-12 flex flex-col md:flex-row gap-8 items-center shadow-sm">
-            <div className="md:w-1/3">
-              <h3 className="text-3xl font-semibold text-primary leading-tight tracking-tight">Financial Clarity, Not Technical Jargon.</h3>
-            </div>
-            <div className="md:w-2/3">
-              <p className="text-lg text-primary/70 leading-relaxed">
-                Every output is expressed in dollars, not kilowatt hours or BTUs. Because building owners make financial decisions, they deserve financial language. We translate complex engineering metrics into clear ROI, payback periods, and bottom-line impact.
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-bg border border-black/5 rounded-[2rem] p-8 md:p-12 flex flex-col md:flex-row gap-8 items-center shadow-sm">
-            <div className="md:w-1/3">
-              <h3 className="text-3xl font-semibold text-primary leading-tight tracking-tight">Chicago-Specific, Not National Averages.</h3>
-            </div>
-            <div className="md:w-2/3">
-              <p className="text-lg text-primary/70 leading-relaxed">
-                We use Chicago's actual benchmarking ordinance data, local utility rates from ComEd and Peoples Gas, and O'Hare weather station degree day data — not national estimates applied generically to every city. Your analysis reflects the reality of operating a building in Chicago.
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-bg border border-black/5 rounded-[2rem] p-8 md:p-12 flex flex-col md:flex-row gap-8 items-center shadow-sm">
-            <div className="md:w-1/3">
-              <h3 className="text-3xl font-semibold text-primary leading-tight tracking-tight">A Loop, Not a One-Time Report.</h3>
-            </div>
-            <div className="md:w-2/3">
-              <p className="text-lg text-primary/70 leading-relaxed">
-                The value cycle is ongoing: analyze, fix, track, improve again. The platform continuously identifies new savings as your building changes, utility rates fluctuate, and new rebate programs become available. It's a living dashboard for your building's efficiency.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Bottom CTA Banner */}
-      <section className="py-24 bg-primary/5 border-t border-primary/10 text-center">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl md:text-5xl font-semibold text-primary mb-6 tracking-tight">Your building's losses are already calculated.</h2>
-          <p className="text-xl text-primary/60 mb-10">Enter your address and see the number in under a minute.</p>
-          <Link 
-            to="/"
-            className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark text-white px-10 py-5 rounded-full font-medium text-xl transition-colors shadow-sm"
-          >
-            Analyze Your Building
-            <ArrowRight className="w-6 h-6" />
-          </Link>
-        </div>
-      </section>
-    </div>
+      <Section eyebrow="Verify" title="Savings measured, not promised" lead="Before any work starts, we agree a baseline in writing. After the work, every month is compared with the same month before it, adjusted for weather, following the IPMVP measurement method. Shared-savings fees are billed only on what the bills prove.">
+        <p className="text-sm text-primary/60">Read <Link to="/methodology" className="underline">how we estimate</Link> and <Link to="/data-sources" className="underline">where the data comes from</Link>.</p>
+      </Section>
+      <ClosingCTA />
+    </BrandPage>
   );
 }
+
+export default PlatformPage;
