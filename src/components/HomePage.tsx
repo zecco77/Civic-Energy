@@ -246,7 +246,7 @@ const SERVICES = [
   { icon: Gauge, title: 'Energy diagnosis', text: "Your building's yearly loss from the city's benchmarking data or your bills, compared with similar buildings nearby." },
   { icon: BadgePercent, title: 'Rebate stacking', text: 'Every ComEd and Peoples Gas incentive, plus C-PACE financing for larger projects, in one plan.' },
   { icon: HardHat, title: 'Contractor matching', text: 'Each fix goes to a contractor in that trade, with City of Chicago license and insurance checked first.' },
-  { icon: FileSignature, title: 'Shared-savings agreements', text: 'No savings, no fee: 15% of verified savings for 36 months, with a yearly cap.' },
+  { icon: FileSignature, title: 'Shared-savings agreements', text: 'No savings, no fee: 10% of verified savings for 36 months, with a yearly cap.' },
   { icon: LineChart, title: 'Measurement and verification', text: '12 months of bills against a weather-adjusted baseline, so every dollar saved is proven.' },
   { icon: Store, title: 'Small business and home', text: 'A free estimate from your bills, the free programs to claim first, and a maintenance plan.' },
 ];
@@ -355,7 +355,7 @@ function WhyUs() {
 const FAQS = [
   ['What does Civic Energy do?', 'We find where a Chicago building wastes energy, build a plan with every ComEd and Peoples Gas rebate, match a licensed contractor to each fix, and verify the savings on your bills.'],
   ['Where does the building data come from?', 'The City of Chicago Energy Benchmarking dataset: 3,852 buildings and 28,329 yearly reports from 2014 to 2023. Buildings not in it can use their own bills.'],
-  ['How do you get paid?', 'For large buildings, 15% of verified savings for 36 months, with a yearly cap. If there are no verified savings, there is no fee.'],
+  ['How do you get paid?', 'For large buildings, 10% of verified savings for 36 months, with a yearly cap. If there are no verified savings, there is no fee.'],
   ['Do I have to use your contractors?', 'No. You can choose any contractor. We check the City of Chicago license and insurance of every contractor we introduce.'],
   ['What rebates can I get?', 'Most projects qualify for ComEd and Peoples Gas incentives. Larger projects can use C-PACE financing. Federal 179D no longer applies to projects starting after June 30, 2026.'],
   ['My building is under 50,000 sq ft. Can you help?', 'Yes. Use the small business and home estimator, claim the free utility assessments first, and we match contractors for the rest.'],

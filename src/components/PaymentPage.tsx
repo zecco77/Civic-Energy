@@ -8,11 +8,11 @@ import { onSession, getProfile, addRecord, Session } from '../lib/backend';
 import { BrandSelect } from './Select';
 
 /*
-  Order the $299 building report. The order is saved to the owner's account and Civic is emailed.
+  Order the $149 building report. The order is saved to the owner's account and Civic is emailed.
   No card details are taken on this site. To take payment online, paste a payment link from your
   payment provider (for example a Stripe Payment Link) into REPORT_PAYMENT_LINK.
 */
-export const REPORT_PRICE = 299;
+export const REPORT_PRICE = 149;
 export const REPORT_PAYMENT_LINK = '';
 
 const PURPOSES = ['Condo or co-op board', 'Lender or refinancing', 'Tenants', 'Insurer', 'Benchmarking compliance', 'My own planning'];
@@ -93,7 +93,7 @@ export function PaymentPage() {
       <main className="flex-grow px-6 py-12">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_1fr] gap-12">
           <div>
-            <Stamp name="FileText" label="$299 report" tone="green" width={128} />
+            <Stamp name="FileText" label="$149 report" tone="green" width={128} />
             <p className="font-geist-mono text-[11px] uppercase tracking-[0.2em] text-primary/50 mt-8">Building report</p>
             <h1 className="font-geist text-[40px] sm:text-[52px] leading-[1.02] tracking-[-0.03em] mt-4">Your building's insights, on paper.</h1>
             <p className="text-lg text-primary/60 mt-5 max-w-lg">Everything on the dashboard is free, including a printable data sheet. The report is reviewed by a Civic analyst, with your bills folded in if you share them, and signed off as a PDF you can hand to a board, lender, tenant or insurer.</p>

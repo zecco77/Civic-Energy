@@ -410,13 +410,13 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
             </div>
             <div className="rounded-xl border border-black/[0.06] bg-white p-4">
               <Label>Building report</Label>
-              <p className="font-geist text-lg leading-snug mt-2">Reviewed by a Civic analyst, $299</p>
+              <p className="font-geist text-lg leading-snug mt-2">Reviewed by a Civic analyst, $149</p>
               <p className="text-xs text-primary/55 mt-1">Checked against your bills, signed off as a PDF for a board, lender, tenant or insurer.</p>
               <Link to="/payment" className="inline-flex mt-3 h-9 px-4 rounded-full text-white text-sm items-center gap-1.5" style={{ background: INK }}>Order the report <ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>
             <div className="rounded-xl p-4 text-white" style={{ background: INK }}>
               <p className="font-geist-mono text-[10px] uppercase tracking-[0.18em] text-white/55">Shared savings</p>
-              <p className="font-geist text-lg leading-snug mt-1">Pay 15% of verified savings, for 36 months</p>
+              <p className="font-geist text-lg leading-snug mt-1">Pay 10% of verified savings, for 36 months</p>
               <p className="text-white/60 text-xs mt-1">No savings, no fee.</p>
               <Link to="/agreement" className="inline-flex mt-3 h-9 px-4 rounded-full bg-white text-sm items-center gap-1.5" style={{ color: INK }}>Sign with Civic <ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>

@@ -30,10 +30,10 @@ export const SOLUTIONS: Sol[] = [
   {
     slug: 'building-owners', short: 'Building owners', eyebrow: 'For building owners', art: 'pricing',
     title: 'See what your building is losing, for free.',
-    lead: 'Full insights on any benchmarked Chicago building, free with an account. A $299 report puts them on paper. Shared savings means you pay only from savings that show up on the bill.',
+    lead: 'Full insights on any benchmarked Chicago building, free with an account. A $149 report puts them on paper. Shared savings means you pay only from savings that show up on the bill.',
     pains: [['No time to read the data', 'The City publishes your energy use, but not what it costs you or what to do about it.'], ['Rebates are scattered', 'ComEd, Peoples Gas and C-PACE all have programs, with different rules.'], ['Contractors are hard to vet', 'Licenses, trades and track records take hours to check.']],
     flow: [['Find your building', 'Search by address. Your free dashboard opens in seconds.'], ['See the loss', 'Spend, likely waste and how you compare with buildings like yours.'], ['Pick the fixes', 'Ranked by payback, with rebates stacked.'], ['Get it done', 'Licensed contractors, and a shared-savings option with no upfront cost.']],
-    tools: [['Free dashboard', '/search', 'Your building, in seconds'], ['$299 report', '/payment', 'For your board, lender or insurer'], ['Bills check', '/small-business', 'For buildings not in the city data'], ['Shared savings', '/agreement', '15% of verified savings']],
+    tools: [['Free dashboard', '/search', 'Your building, in seconds'], ['$149 report', '/payment', 'For your board, lender or insurer'], ['Bills check', '/small-business', 'For buildings not in the city data'], ['Shared savings', '/agreement', '10% of verified savings']],
     cta: ['Find my building', '/search'],
   },
   {

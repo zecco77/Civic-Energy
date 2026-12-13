@@ -66,7 +66,7 @@ export function ReportPage() {
 
 export default ReportPage;
 
-/* One building's intelligence sheet: free with an account. The $299 report adds an analyst's review. */
+/* One building's intelligence sheet: free with an account. The $149 report adds an analyst's review. */
 export function BuildingSheet() {
   const { id = '' } = useParams();
   const session = useSession();
@@ -104,7 +104,7 @@ export function BuildingSheet() {
         <h2 className="font-geist-mono text-[11px] uppercase tracking-[0.18em] text-primary/50 mt-8 border-b border-dashed border-primary/20 pb-2">Next steps and data gaps</h2>
         <ol className="mt-3 list-decimal pl-5 space-y-1">{b.nextSteps.map((s) => <li key={s}>{s}</li>)}</ol>
         <p className="mt-3 text-primary/65">Missing: {b.completeness.filter((c) => !c.ok).map((c) => c.field).join(', ') || 'nothing in the public record'}.</p>
-        <p className="text-[11px] text-primary/55 mt-10 leading-relaxed">Sources: {DATASET.publisher}, {DATASET.name} ({DATASET.url}). Spend is modeled at typical ComEd and Peoples Gas rates. Public facts, modeled estimates and verified results are labeled separately. A high score marks a building worth investigating; it does not prove a retrofit will pay. Prepared by Civic Energy, civic-energy.com. A reviewed report, checked by a Civic analyst against the building's bills, is available for $299.</p>
+        <p className="text-[11px] text-primary/55 mt-10 leading-relaxed">Sources: {DATASET.publisher}, {DATASET.name} ({DATASET.url}). Spend is modeled at typical ComEd and Peoples Gas rates. Public facts, modeled estimates and verified results are labeled separately. A high score marks a building worth investigating; it does not prove a retrofit will pay. Prepared by Civic Energy, civic-energy.com. A reviewed report, checked by a Civic analyst against the building's bills, is available for $149.</p>
       </div>
     </div>
   );

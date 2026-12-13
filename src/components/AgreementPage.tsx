@@ -29,7 +29,7 @@ export function AgreementPage({ building }: { building: BenchmarkingData | null 
   const [tab, setTab] = useState<'owner' | 'contractor'>('owner');
   const [owner, setOwner] = useState('');
   const [property, setProperty] = useState(building ? `${building.property_name || building.address}, ${building.address}, Chicago, IL` : '');
-  const [share, setShare] = useState(15);
+  const [share, setShare] = useState(10);
   const [term, setTerm] = useState(36);
   const [baseline, setBaseline] = useState(fin ? Math.round(fin.totalAnnualCost) : 0);
   const [cap, setCap] = useState(fin ? Math.round(fin.savingsPotential * 0.3) : 0);

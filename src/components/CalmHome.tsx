@@ -147,7 +147,7 @@ export const PILLARS = [
   {
     key: 'Verify', tag: 'Proof on the bill', title: 'Savings you can see, measured not promised',
     lead: '12 months of bills compared with a weather-adjusted baseline agreed before any work starts.',
-    items: [['Agreed baseline', 'Fixed in writing before the first measure is installed.'], ['Monthly tracking', 'Savings show up as they arrive, not a year later.'], ['Paid from results', 'Our 15% share is billed only on verified savings.']],
+    items: [['Agreed baseline', 'Fixed in writing before the first measure is installed.'], ['Monthly tracking', 'Savings show up as they arrive, not a year later.'], ['Paid from results', 'Our 10% share is billed only on verified savings.']],
     links: ['Agreement', 'FAQ'],
   },
 ];
