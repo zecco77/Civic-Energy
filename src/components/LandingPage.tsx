@@ -306,7 +306,7 @@ export function LandingPage({ onSelect }: LandingPageProps) {
         <h2 className="text-4xl md:text-5xl font-semibold tracking-tight mb-10">A path for every Chicago building.</h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { h: 'Large buildings', sub: 'Offices, hotels, large multifamily', t: 'Shared savings: 20 to 30% of verified savings for 36 months, with a yearly cap.', cta: 'Find my building', to: '/search' },
+            { h: 'Large buildings', sub: 'Offices, hotels, large multifamily', t: 'Shared savings: 15% of verified savings for 36 months, with a yearly cap.', cta: 'Find my building', to: '/search' },
             { h: 'Mid-size buildings', sub: 'Owners who manage their own projects', t: 'A one-time report and action plan with rebates and contractor matches.', cta: 'See pricing', to: '/pricing' },
             { h: 'Small business and home', sub: 'Shops, restaurants, homes, two-flats', t: 'A free estimate from your bills, the free programs to claim first, and a maintenance plan.', cta: 'Estimate from bills', to: '/small-business' },
             { h: 'Contractors', sub: 'HVAC, lighting, envelope, controls', t: 'Introductions to owners who already know what they need and which rebates apply.', cta: 'Join the network', to: '/contractors' },

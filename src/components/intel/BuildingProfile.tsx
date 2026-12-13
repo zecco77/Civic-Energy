@@ -261,7 +261,7 @@ export function BuildingProfile() {
               <SmallBtn to={`/compare?ids=${[b.id, ...similar.map((s) => s.id)].join(',')}`}><Filter className="w-4 h-4" />Compare with peers</SmallBtn>
               <SmallBtn onClick={() => download(`${b.civicId}.csv`, toCsv([b]))}><Download className="w-4 h-4" />CSV</SmallBtn>
               <SmallBtn to={`/report/building/${b.id}`}><FileText className="w-4 h-4" />Data sheet</SmallBtn>
-              <SmallBtn to="/payment"><FileText className="w-4 h-4" />$99 reviewed report</SmallBtn>
+              <SmallBtn to="/payment"><FileText className="w-4 h-4" />$299 reviewed report</SmallBtn>
             </div>
           </div>
           <div role="tablist" className="flex gap-1 mt-7 overflow-x-auto -mb-6 pb-px">

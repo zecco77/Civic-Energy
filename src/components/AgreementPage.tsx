@@ -29,7 +29,7 @@ export function AgreementPage({ building }: { building: BenchmarkingData | null 
   const [tab, setTab] = useState<'owner' | 'contractor'>('owner');
   const [owner, setOwner] = useState('');
   const [property, setProperty] = useState(building ? `${building.property_name || building.address}, ${building.address}, Chicago, IL` : '');
-  const [share, setShare] = useState(20);
+  const [share, setShare] = useState(15);
   const [term, setTerm] = useState(36);
   const [baseline, setBaseline] = useState(fin ? Math.round(fin.totalAnnualCost) : 0);
   const [cap, setCap] = useState(fin ? Math.round(fin.savingsPotential * 0.3) : 0);
@@ -190,7 +190,7 @@ Civic Energy signature: _______________   Date: __________ (countersigned after 
                 </div>
                 <div>
                   <label htmlFor="ag-share" className="block text-sm font-medium text-primary/70 mb-1">Civic share of verified savings: {share}%</label>
-                  <input id="ag-share" type="range" min={15} max={30} step={1} value={share} onChange={(e) => setShare(+e.target.value)} className="w-full accent-[#FF7A00]" />
+                  <input id="ag-share" type="range" min={10} max={20} step={1} value={share} onChange={(e) => setShare(+e.target.value)} className="w-full accent-[#FF7A00]" />
                 </div>
                 <div>
                   <label htmlFor="ag-term" className="block text-sm font-medium text-primary/70 mb-1">Term (months)</label>

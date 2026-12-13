@@ -229,7 +229,7 @@ function Workflow() {
           </motion.div>
         </Photo>
         <div className="grid md:grid-cols-3 border-t border-primary/10">
-          {[[Search, 'Get the free report', 'Any of 3,852 buildings, in seconds.', '/search'], [FileText, 'Order a reviewed report', '$99, signed off by a Civic analyst.', '/payment'], [HardHat, 'Request contractor quotes', 'One message, license checked.', '/contractors']].map(([I, h, t, to]: any, k) => (
+          {[[Search, 'Get the free report', 'Any of 3,852 buildings, in seconds.', '/search'], [FileText, 'Order a reviewed report', '$299, signed off by a Civic analyst.', '/payment'], [HardHat, 'Request contractor quotes', 'One message, license checked.', '/contractors']].map(([I, h, t, to]: any, k) => (
             <Link key={h} to={to} className={`group flex items-start gap-4 p-6 md:p-8 hover:bg-white/60 transition-colors ${k < 2 ? 'md:border-r border-b md:border-b-0 border-primary/10' : ''}`}>
               <IconBox I={I} size="w-10 h-10" />
               <span className="flex-1"><span className="block font-geist text-lg">{h}</span><span className="block text-sm text-primary/55 mt-1">{t}</span></span>
@@ -450,7 +450,7 @@ function GetStarted() {
         <div className="grid lg:grid-cols-[1.3fr_1fr] border-b border-primary/10">
           <div className="px-6 md:px-12 py-14 md:py-20 lg:border-r border-b lg:border-b-0 border-primary/10">
             <Words text="Start your building's journey with Civic." className="font-geist text-[38px] md:text-[60px] tracking-[-0.035em] leading-[1.02] max-w-xl" />
-            <p className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">Full insights free for any building. A $99 report when you need it on paper. A fixed-fee plan for mid-size buildings, and shared savings for large ones, paid only from verified results.</p>
+            <p className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">Full insights free for any building. A $299 report when you need it on paper. A fixed-fee plan for mid-size buildings, and shared savings for large ones, paid only from verified results.</p>
             <div className="flex flex-wrap gap-3 mt-8"><Pill to="/signup">Start for free</Pill><Pill to="/small-business" light>Small business and home</Pill></div>
             <p className="text-xs text-primary/50 mt-5">Free for any building · No card needed</p>
           </div>
@@ -459,7 +459,7 @@ function GetStarted() {
               <Glass className="p-6"><p className="font-geist text-5xl tracking-[-0.04em]">3,852</p><p className="text-sm text-primary/60 mt-1">Chicago buildings ready to search</p></Glass>
               <div className="grid grid-cols-2 gap-4">
                 <Glass className="p-5"><p className="text-xs text-primary/55">Upfront on shared savings</p><p className="font-geist text-3xl tracking-tight mt-2">$0</p></Glass>
-                <Glass className="p-5"><p className="text-xs text-primary/55">Reviewed report</p><p className="font-geist text-3xl tracking-tight mt-2">$99</p></Glass>
+                <Glass className="p-5"><p className="text-xs text-primary/55">Reviewed report</p><p className="font-geist text-3xl tracking-tight mt-2">$299</p></Glass>
               </div>
             </div>
           </Photo>

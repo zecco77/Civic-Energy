@@ -3,7 +3,7 @@ import { translateAlong, ring, lineSvg, onTop, solidSvg } from '../../iso/iso-ki
 import * as G from '../../../figures/kit/lathe.mjs';
 import { loop, follow, spring } from '../runtime';
 
-const SAY = ['Agreement on the platen', 'Sealed · 20 to 30% of verified savings', 'For 36 months · no savings, no fee'];
+const SAY = ['Agreement on the platen', 'Sealed · 15% of verified savings', 'For 36 months · no savings, no fee'];
 
 export function mount(stage: HTMLElement, say: (t: string) => void, d: any) {
   const svg = stage.querySelector('svg')!;

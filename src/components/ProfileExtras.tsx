@@ -61,7 +61,7 @@ export function ProfileRecords() {
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
         <h2 className="font-geist text-2xl text-primary">Your plan</h2>
         <div className="grid sm:grid-cols-3 gap-4 mt-6">
-          {[['Search', 'Free insights', 'Active', 'Full dashboard for every building you open.', '/search', 'Find a building'], ['FileText', '$99 report', 'Per building', 'The analysis as a PDF for a board, lender or tenant.', '/payment', 'Order a report'], ['Scale', 'Shared savings', '20 to 30%', 'Of verified savings for 36 months. No savings, no fee.', '/agreement', 'Sign with Civic']].map(([icon, t, tag, d, to, cta], i) => (
+          {[['Search', 'Free insights', 'Active', 'Full dashboard for every building you open.', '/search', 'Find a building'], ['FileText', '$299 report', 'Per building', 'The analysis as a PDF for a board, lender or tenant.', '/payment', 'Order a report'], ['Scale', 'Shared savings', '15%', 'Of verified savings for 36 months. No savings, no fee.', '/agreement', 'Sign with Civic']].map(([icon, t, tag, d, to, cta], i) => (
             <div key={t} className="rounded-2xl border border-black/[0.06] p-5 flex flex-col">
               <Stamp name={icon} tone={i % 2 ? 'green' : 'orange'} width={84} />
               <p className="font-medium mt-4">{t}</p>
@@ -75,7 +75,7 @@ export function ProfileRecords() {
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
         <h2 className="font-geist text-2xl text-primary">Report orders</h2>
         {orders === null ? <p className="text-primary/50 mt-4">Loading...</p> : orders.length === 0 ? (
-          <p className="text-primary/60 mt-4">No reports yet. <Link to="/payment" className="underline">Order one for $99</Link>.</p>
+          <p className="text-primary/60 mt-4">No reports yet. <Link to="/payment" className="underline">Order one for $299</Link>.</p>
         ) : <ul className="mt-2">{orders.map((r) => <Row key={r.id} r={r} title={`${r.kind}: ${r.building || r.address}`} sub={`$${r.price} · ordered ${when(r.createdAt)} · ref ${String(r.id).slice(0, 8).toUpperCase()}`} />)}</ul>}
       </div>
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
