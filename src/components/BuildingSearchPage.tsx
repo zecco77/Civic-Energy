@@ -57,11 +57,11 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
     <div className="min-h-screen flex flex-col bg-bg text-primary relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <img src="./search-park.jpg" alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_100%] animate-[lake-zoom_40s_ease-in-out_infinite_alternate]" />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(246,245,236,0.95) 0%, rgba(246,245,236,0.88) 55%, rgba(246,245,236,0.55) 78%, rgba(246,245,236,0) 100%)' }} />
+        <img src="./lake-sunset.jpg" alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_75%] animate-[lake-zoom_40s_ease-in-out_infinite_alternate]" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(246,245,236,0.85) 0%, rgba(246,245,236,0.65) 38%, rgba(246,245,236,0.15) 62%, rgba(246,245,236,0) 100%)' }} />
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center p-6 mt-16">
+      <div className="flex-1 flex flex-col items-center justify-start px-6 pt-8 md:pt-10 pb-[42vh] mt-16">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
