@@ -21,21 +21,45 @@ export function Eyebrow({ children, light = false }: { children: ReactNode; ligh
   return <p className={`font-geist-mono text-[11px] uppercase tracking-[0.2em] ${light ? 'text-white/55' : 'text-primary/50'}`}>{children}</p>;
 }
 
-export function PageHero({ eyebrow, title, lead, children, art }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; art?: ArtKind }) {
+/* Sub-page hero, matching the landing page and the contractors page: framed by side rails,
+   a two-part chip, a large headline, the lead and buttons on the left; on the right a
+   full-height illustration with a liquid-glass card of real Civic facts. */
+const HERO_IMG: Partial<Record<string, [string, string]>> = {
+  about: ['./lakefront.jpg', '50% 60%'], agreement: ['./cutaway.jpg', '50% 55%'], blog: ['./river.jpg', '50% 55%'],
+  careers: ['./rooftop.jpg', '50% 75%'], contractors: ['./rooftop.jpg', '50% 75%'], data: ['./heat-tower.jpg', '60% 45%'],
+  methodology: ['./cutaway-tall.jpg', '50% 55%'], platform: ['./cutaway.jpg', '50% 55%'], pricing: ['./lakefront.jpg', '50% 60%'],
+  smallbiz: ['./river.jpg', '50% 55%'],
+};
+const HERO_FACTS = ['3,852 Chicago buildings', 'City records, 2014 to 2023', 'ComEd and Peoples Gas rebates', 'Paid only from verified savings'];
+
+export function PageHero({ eyebrow, title, lead, children, art, facts }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; art?: ArtKind; facts?: string[] }) {
+  const [img, pos] = HERO_IMG[art || ''] || ['./hero-park.jpg', '50% 70%'];
+  const [a, ...rest] = eyebrow.split(/\s*·\s*/);
+  const b = rest.join(' · ') || 'Chicago';
   return (
-    <section className="pt-28 md:pt-32 pb-14 md:pb-16 border-b border-dashed border-primary/20 overflow-hidden">
-      <div className={`max-w-6xl mx-auto px-6 ${art ? 'grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-10 lg:gap-12 items-center' : ''}`}>
-        <div>
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className={`font-geist leading-[1.02] tracking-[-0.03em] mt-5 max-w-4xl ${art ? 'text-[40px] sm:text-[52px] md:text-[60px]' : 'text-[40px] sm:text-[56px] md:text-[72px]'}`}>{title}</motion.h1>
-          {lead && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="text-lg text-primary/60 mt-6 max-w-2xl leading-relaxed">{lead}</motion.p>}
+    <section className="border-b border-primary/10">
+      <div className="max-w-6xl mx-auto border-x border-primary/10 grid lg:grid-cols-[1.05fr_1fr]">
+        <div className="px-6 md:px-12 pt-24 md:pt-28 pb-14 lg:border-r border-primary/10 min-w-0">
+          <span className="inline-flex items-center gap-2.5 rounded-full p-1 pr-3.5 font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-white" style={{ background: INK }}>
+            <span className="rounded-full px-2.5 py-1" style={{ background: SAGE, color: INK }}>{a}</span>{b}
+          </span>
+          <motion.h1 initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} className="font-geist text-[38px] md:text-[54px] tracking-[-0.035em] leading-[1.03] mt-7 max-w-xl">{title}</motion.h1>
+          {lead && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">{lead}</motion.p>}
           {children && <div className="mt-8 flex flex-wrap gap-3">{children}</div>}
         </div>
-        {art && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.15 }} className={hasFigure(art) ? 'min-w-0' : 'h-[260px] sm:h-[320px] lg:h-[400px] -mx-2 lg:mx-0'}>
-            {hasFigure(art) ? <IsoFigure name={art} /> : <PageArt kind={art} />}
-          </motion.div>
-        )}
+        <div className="relative overflow-hidden min-h-[380px] lg:min-h-[480px]">
+          <motion.img src={img} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: pos }} initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }} />
+          <div className="relative h-full grid place-items-center p-6 md:p-10">
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }} className="w-full max-w-[320px] rounded-[28px] p-5 border-[1.5px] border-white/80 backdrop-blur-2xl backdrop-saturate-150" style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.9), rgba(255,255,255,0.66))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 24px 60px rgba(8,46,41,0.25)' }}>
+              <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-primary/50">Built on City data</p>
+              <ul className="mt-4 space-y-2.5">
+                {(facts || HERO_FACTS).map((t) => (
+                  <li key={t} className="flex items-center gap-2.5 text-sm"><span className="w-5 h-5 rounded-full grid place-items-center shrink-0" style={{ background: SAGE }}><svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>{t}</li>
+                ))}
+              </ul>
+            </motion.div>
+          </div>
+        </div>
       </div>
     </section>
   );

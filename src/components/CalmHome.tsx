@@ -339,9 +339,9 @@ export function BuildingTrio() {
   const G = 440;
   const billPx = [useTransform(billW[0], (v) => v * 200), useTransform(billW[1], (v) => v * 240), useTransform(billW[2], (v) => v * 190)];
   const B = [
-    { name: 'Two-flat', x: 120, w: 200, h: 150, floors: 2, cols: 3, fix: 'Air sealing + attic insulation', heat: 'roof' },
-    { name: 'Condo building', x: 480, w: 240, h: 250, floors: 8, cols: 6, fix: 'Boiler controls + LED', heat: 'windows' },
-    { name: 'Office tower', x: 860, w: 190, h: 360, floors: 16, cols: 5, fix: 'Building controls + chiller tune-up', heat: 'top' },
+    { name: 'Two-flat', x: 130, w: 197, h: 165, floors: 2, cols: 3, fix: 'Air sealing + attic insulation', heat: 'roof', img: './b-twoflat.png' },
+    { name: 'Condo building', x: 500, w: 200, h: 270, floors: 8, cols: 6, fix: 'Boiler controls + LED', heat: 'windows', img: './b-condo.png' },
+    { name: 'Office tower', x: 900, w: 88, h: 400, floors: 16, cols: 5, fix: 'Building controls + chiller tune-up', heat: 'top', img: './b-tower.png' },
   ];
   const outline = (b: typeof B[number], i: number) => {
     const top = G - b.h, p: string[] = [];
@@ -362,7 +362,7 @@ export function BuildingTrio() {
   };
   const heatPaths = (b: typeof B[number], i: number) => {
     const top = G - b.h, xs = [0.25, 0.5, 0.75].map((f) => b.x + b.w * f), out: string[] = [];
-    if (b.heat === 'roof' || b.heat === 'top') for (const x of xs) out.push(`M${x} ${top - (i === 2 ? 52 : 16)}c-6 -10 6 -18 0 -28s6 -18 0 -28`);
+    if (b.heat === 'roof' || b.heat === 'top') for (const x of xs) out.push(`M${x} ${top - 16}c-6 -10 6 -18 0 -28s6 -18 0 -28`);
     if (b.heat === 'windows') for (const [fx, fy] of [[0.2, 0.3], [0.62, 0.5], [0.4, 0.72]]) { const x = b.x + b.w * fx, y = top + b.h * fy; out.push(`M${x} ${y}c10 -6 18 6 28 0s18 6 28 0`); }
     if (i === 2) out.push(`M${b.x + b.w + 6} ${top + 120}c10 -6 18 6 28 0s18 6 28 0`);
     if (i === 0) out.push(`M${b.x - 4} ${G - 90}c-10 -6 -18 6 -28 0s-18 6 -28 0`);
@@ -381,17 +381,16 @@ export function BuildingTrio() {
         <motion.path d={`M40 ${G}H1160`} stroke="currentColor" strokeWidth="1.4" fill="none" style={{ pathLength: reduce() ? 1 : draw }} />
         {B.map((b, i) => (
           <g key={b.name} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-            {outline(b, i).map((d, k) => <motion.path key={k} d={d} strokeWidth="1.6" style={{ pathLength: reduce() ? 1 : draw }} />)}
-            {windows(b, i).map((d, k) => <motion.path key={`w${k}`} d={d} strokeWidth="0.9" strokeOpacity="0.6" style={{ pathLength: reduce() ? 1 : draw }} />)}
+            <motion.image href={b.img} x={b.x} y={G - b.h} width={b.w} height={b.h} preserveAspectRatio="xMidYMax meet" style={{ opacity: reduce() ? 1 : draw }} />
             {/* waste: orange heat */}
             <motion.g style={{ opacity: reduce() ? 0 : heatO }} stroke="#FF7500" strokeWidth="2" className="civic-heat">
               {heatPaths(b, i).map((d, k) => <path key={k} d={d} style={{ animationDelay: `${k * 0.25}s` }} />)}
             </motion.g>
             {/* the Civic fix, tagged */}
             <motion.g style={{ opacity: reduce() ? 1 : tagO }}>
-              <path d={`M${b.x + b.w / 2} ${G - b.h - (i === 2 ? 60 : 24)}V${G - b.h - (i === 2 ? 92 : 62)}`} strokeDasharray="3 4" strokeWidth="1" />
-              <rect x={b.x + b.w / 2 - (b.fix.length * 7.4 + 32) / 2} y={G - b.h - (i === 2 ? 122 : 92)} width={b.fix.length * 7.4 + 32} height="30" rx="15" fill="#F6F5EC" strokeWidth="1.2" />
-              <text x={b.x + b.w / 2} y={G - b.h - (i === 2 ? 102 : 72)} textAnchor="middle" fontSize="13" fill="currentColor" stroke="none" className="font-geist">{b.fix}</text>
+              <path d={`M${b.x + b.w / 2} ${G - b.h - 24}V${G - b.h - 62}`} strokeDasharray="3 4" strokeWidth="1" />
+              <rect x={b.x + b.w / 2 - (b.fix.length * 7.4 + 32) / 2} y={G - b.h - 92} width={b.fix.length * 7.4 + 32} height="30" rx="15" fill="#F6F5EC" strokeWidth="1.2" />
+              <text x={b.x + b.w / 2} y={G - b.h - 72} textAnchor="middle" fontSize="13" fill="currentColor" stroke="none" className="font-geist">{b.fix}</text>
             </motion.g>
             {/* verified */}
             <motion.g style={{ opacity: reduce() ? 1 : checkO }}>
