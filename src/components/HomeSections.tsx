@@ -13,7 +13,7 @@ const INK = '#082E29';
 const SAGE = '#C9D1BC';
 const ACCENT = '#FF7500';
 const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const RAIL = 'max-w-6xl mx-auto border-x border-primary/10';
+export const RAIL = 'max-w-6xl mx-auto border-x border-primary/10';
 
 export function Marker({ n, label }: { n: number; label: string }) {
   return (
@@ -44,7 +44,7 @@ export function Words({ text, className = '', as: Tag = 'h2' }: { text: string; 
   );
 }
 
-function Head({ a, b, title, lead, center = true, children }: { a: string; b: string; title: string; lead?: string; center?: boolean; children?: any }) {
+export function Head({ a, b, title, lead, center = true, children }: { a: string; b: string; title: string; lead?: string; center?: boolean; children?: any }) {
   return (
     <div className={`px-6 md:px-12 pt-14 md:pt-16 pb-14 ${center ? 'text-center flex flex-col items-center' : ''}`}>
       <Chip a={a} b={b} />
@@ -62,15 +62,15 @@ export function Pill({ to, children, light = false, href }: { to?: string; href?
   return <Link to={to || '/'} className={cls} style={light ? { color: INK } : { background: INK }}>{inner}</Link>;
 }
 
-function Glass({ children, className = '' }: { children: any; className?: string }) {
+export function Glass({ children, className = '' }: { children: any; className?: string }) {
   return <div className={`rounded-2xl bg-white/80 backdrop-blur-md ring-1 ring-white/70 shadow-[0_20px_60px_rgba(8,46,41,0.18)] ${className}`}>{children}</div>;
 }
 
-function IconBox({ I, size = 'w-9 h-9' }: { I: any; size?: string }) {
+export function IconBox({ I, size = 'w-9 h-9' }: { I: any; size?: string }) {
   return <span className={`${size} rounded-lg grid place-items-center shrink-0`} style={{ background: SAGE, color: INK }}><I className="w-4 h-4" /></span>;
 }
 
-function Photo({ src, pos = '50% 50%', className = '', children }: { src: string; pos?: string; className?: string; children?: any }) {
+export function Photo({ src, pos = '50% 50%', className = '', children }: { src: string; pos?: string; className?: string; children?: any }) {
   return (
     <div className={`relative overflow-hidden ${className}`}>
       <motion.img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: pos }} initial={reduce() ? false : { scale: 1.08 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }} />
