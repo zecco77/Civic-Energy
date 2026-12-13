@@ -77,7 +77,7 @@ export function ProfileRecords() {
         <h2 className="font-geist text-2xl text-primary">Your workspace</h2>
         <p className="text-sm text-primary/55 mt-1">Free during early access. These become the Professional and Team plans for firms.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-6">
-          {[['/explorer', 'Building explorer', 'Filter, map and export Chicago buildings'], ['/portfolios', 'Portfolios and pipeline', 'Saved buildings, alerts, follow-ups'], ['/compare', 'Compare buildings', 'Up to 4 side by side'], ['/assistant', 'Civic assistant', 'Ask the building data'], ['/tools/roi', 'ROI calculator', 'Payback, NPV and ROI'], ['/tools/benchmarking-checklist', 'Benchmarking checklist', 'The City filing, step by step']].map(([to, t, d]) => (
+          {[['/workspace', 'Team workspace', 'Shared portfolios, tasks, branding, audit log'], ['/explorer', 'Building explorer', 'Filter, map and export Chicago buildings'], ['/portfolios', 'Portfolios and pipeline', 'Saved buildings, alerts, follow-ups'], ['/compare', 'Compare buildings', 'Up to 4 side by side'], ['/assistant', 'Civic assistant', 'Ask the building data'], ['/tools/roi', 'ROI calculator', 'Payback, NPV and ROI'], ['/tools/benchmarking-checklist', 'Benchmarking checklist', 'The City filing, step by step'], ['/developers', 'Open data API', 'Every building as JSON']].map(([to, t, d]) => (
             <Link key={to} to={to} className="rounded-2xl border border-black/[0.06] p-4 hover:border-black/20 transition-colors"><p className="font-medium text-primary">{t}</p><p className="text-sm text-primary/55 mt-0.5">{d}</p></Link>
           ))}
         </div>

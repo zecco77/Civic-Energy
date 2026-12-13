@@ -20,7 +20,7 @@ const PRODUCTS = [
 
 const PILLAR_MENU = [
   { n: 1, key: "Diagnose", title: ["Find the", "waste"], links: [["Building search", "/search"], ["Building explorer", "/explorer"], ["Compare buildings", "/compare"]] },
-  { n: 2, key: "Plan", title: ["Ranked by", "payback"], links: [["Portfolios", "/portfolios"], ["Assistant", "/assistant"]] },
+  { n: 2, key: "Plan", title: ["Ranked by", "payback"], links: [["Portfolios", "/portfolios"], ["Team workspace", "/workspace"], ["Assistant", "/assistant"]] },
   { n: 3, key: "Fix", title: ["From plan", "to installed"], links: [["Upgrades", "/upgrades"], ["Contractors", "/contractors"]] },
   { n: 4, key: "Verify", title: ["Proof on", "the bill"], links: [["Savings agreement", "/agreement"]] },
 ];

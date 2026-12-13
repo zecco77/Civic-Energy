@@ -7,7 +7,7 @@ import { Logo } from './Logo';
 
 const COLS: [string, [string, string][]][] = [
   ['Product', [['Small business & home', '/small-business'], ['Solutions', '/solutions'], ['Platform', '/platform'], ['Pricing', '/pricing']]],
-  ['Tools', [['ROI calculator', '/tools/roi'], ['Benchmarking checklist', '/tools/benchmarking-checklist'], ['Opportunity pipeline', '/portfolios?view=pipeline'], ['Data sources', '/data-sources'], ['Methodology', '/methodology']]],
+  ['Tools', [['Team workspace', '/workspace'], ['Developers API', '/developers'], ['ROI calculator', '/tools/roi'], ['Benchmarking checklist', '/tools/benchmarking-checklist'], ['Opportunity pipeline', '/portfolios?view=pipeline'], ['Data sources', '/data-sources']]],
   ['Company', [['About', '/about'], ['Team', '/team'], ['Why Civic', '/why-civic'], ['Blog', '/blog'], ['Contact', '/contact']]],
   ['Resources', [['Savings agreement', '/agreement'], ['Chicago report', '/resources/chicago-report'], ['Accuracy', '/accuracy'], ['Privacy', '/privacy'], ['Terms', '/terms']]],
   ['Connect', [['Email', 'mailto:zecco@civic-energy.com'], ['Medium', 'https://medium.com/@zecci77']]],

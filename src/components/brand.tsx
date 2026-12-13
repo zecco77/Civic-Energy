@@ -56,6 +56,7 @@ const HERO_STYLE: Record<string, { v: CardVariant; stat?: [string, string]; plac
   'For building owners': { v: 'rows', place: 'items-end justify-center' },
   'For property managers': { v: 'tiles', place: 'items-center justify-start' },
   'For real estate investors': { v: 'chips', place: 'items-start justify-end' },
+  'Developers · Open data API': { v: 'stat', stat: ['3,852', 'buildings in one JSON file'], place: 'items-end justify-start' },
 };
 const HERO_CARD: Record<string, [string, string[]]> = {
   'About Civic Energy': ['Civic in short', ['Chicago-based, founder-funded', 'City data turned into a ranked plan', 'A licensed contractor for each fix', 'Paid only when savings show up']],
@@ -79,6 +80,7 @@ const HERO_CARD: Record<string, [string, string[]]> = {
   'For ESCOs and retrofit providers': ['For retrofit firms', ['Buildings ranked by opportunity', 'Scenarios with your own costs', 'Payback, NPV and sensitivity', 'Ready for the first call']],
   'For building owners': ['For owners', ['Full insights: Free', 'Reviewed report: $149', 'Upfront on shared savings: $0', 'Fee: from verified savings']],
   'For property managers': ['For managers', ['Portfolio KPIs', 'Compliance from the City record', 'Alerts when performance moves', 'A report for each owner']],
+  'Developers · Open data API': ['The open data API', ['No key needed', 'Latest record per building', 'Full reporting history', 'Rebuilt on every release']],
   'For real estate investors': ['Before you bid', ['Energy cost per sq ft', 'Trend and peers', 'Emissions', 'Data gaps called out']],
 };
 

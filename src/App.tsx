@@ -36,6 +36,8 @@ import { ComparePage } from './components/intel/ComparePage';
 import { PortfoliosPage } from './components/intel/PortfoliosPage';
 import { AssistantPage } from './components/intel/AssistantPage';
 import { ReportPage, BuildingSheet } from './components/intel/ReportPage';
+import { TeamPage as TeamWorkspace } from './components/intel/TeamPage';
+import { DevelopersPage } from './components/DevelopersPage';
 import { SolutionsHub, SolutionPage } from './components/SolutionsPage';
 import { WhyCivicPage } from './components/WhyCivicPage';
 import { UpgradesPage } from './components/UpgradesPage';
@@ -87,6 +89,8 @@ function AppContent() {
         <Route path="compare" element={<ComparePage />} />
         <Route path="portfolios" element={<PortfoliosPage />} />
         <Route path="assistant" element={<AssistantPage />} />
+        <Route path="workspace" element={<TeamWorkspace />} />
+        <Route path="developers" element={<DevelopersPage />} />
         <Route path="solutions" element={<SolutionsHub />} />
         <Route path="solutions/:slug" element={<SolutionPage />} />
         <Route path="why-civic" element={<WhyCivicPage />} />

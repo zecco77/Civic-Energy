@@ -287,3 +287,146 @@ export async function deleteRecord(kind: Kind, id: string) {
   const { doc, deleteDoc } = await import('firebase/firestore');
   await deleteDoc(doc(db, kind, id));
 }
+
+
+// ---------- Teams (Team plan): shared portfolios, tasks, branding and an audit log ----------
+// civic-energy.com (Firebase): one `teams` doc per firm, rows in `teamRecords`; firestore.rules lets
+// only members read or write them, and a person invited by email joins the first time they sign in.
+// Claude-hosted page: the team lives in the signed-in person's private space, so it is a one-person
+// workspace there (roster, assignments, branding and log), not shared editing.
+export interface Branding { firm: string; color: string; logo?: string; contact?: string }
+export interface TeamMember { email: string; uid?: string; name?: string; role: 'owner' | 'member' }
+export interface Team { id: string; name: string; ownerId: string; members: string[]; memberEmails: string[]; people: TeamMember[]; branding?: Branding; createdAt?: string }
+export type TeamKind = 'portfolios' | 'tasks' | 'audit';
+export const TEAM_LIMIT = 5;
+
+const lower = (e: string) => (e || '').trim().toLowerCase();
+
+async function claudeTeamDoc() {
+  const [db, id] = await Promise.all([cdb(), claudeId()]);
+  if (!db || !id) throw new Error('Sign in to use a team workspace.');
+  return { db, id, ref: db.doc(`data/users/${id}/team`) };
+}
+
+export async function getMyTeam(): Promise<Team | null> {
+  const s = await getSession();
+  if (!s) return null;
+  if (mode() === 'claude') {
+    const { ref } = await claudeTeamDoc();
+    const snap = await ref.get();
+    return snap.exists ? ({ ...(snap.data() as Team), id: 'mine' }) : null;
+  }
+  const { db } = await fb();
+  const { collection, query, where, getDocs, doc, updateDoc } = await import('firebase/firestore');
+  let qs = await getDocs(query(collection(db, 'teams'), where('members', 'array-contains', s.id)));
+  if (qs.empty && s.email) {
+    qs = await getDocs(query(collection(db, 'teams'), where('memberEmails', 'array-contains', lower(s.email))));
+    if (!qs.empty) {
+      // First sign-in after an invite: join the team.
+      const d = qs.docs[0], t = d.data() as Team;
+      const people = (t.people || []).map((p) => (lower(p.email) === lower(s.email) ? { ...p, uid: s.id, name: s.name || p.name || '' } : p));
+      await updateDoc(doc(db, 'teams', d.id), { members: [...t.members, s.id], people });
+      await teamLog(d.id, 'Joined the team');
+      return { ...t, id: d.id, members: [...t.members, s.id], people };
+    }
+  }
+  if (qs.empty) return null;
+  const d = qs.docs[0];
+  return { ...(d.data() as Team), id: d.id };
+}
+
+export async function createTeam(name: string): Promise<Team> {
+  const s = await getSession();
+  if (!s) throw new Error('Sign in first.');
+  const team: Omit<Team, 'id'> = { name: name.trim() || 'My team', ownerId: s.id, members: [s.id], memberEmails: [lower(s.email)].filter(Boolean), people: [{ email: s.email, uid: s.id, name: s.name, role: 'owner' }], createdAt: new Date().toISOString() };
+  if (mode() === 'claude') {
+    const { ref } = await claudeTeamDoc();
+    await ref.set(team);
+    await teamLog('mine', `Created the team "${team.name}"`);
+    return { ...team, id: 'mine' };
+  }
+  const { db } = await fb();
+  const { collection, addDoc } = await import('firebase/firestore');
+  const ref = await addDoc(collection(db, 'teams'), team);
+  await teamLog(ref.id, `Created the team "${team.name}"`);
+  return { ...team, id: ref.id };
+}
+
+export async function saveTeam(team: Team, patch: Partial<Team>, logText?: string): Promise<Team> {
+  const next = { ...team, ...patch };
+  const body: any = { ...patch };
+  if (mode() === 'claude') {
+    const { ref } = await claudeTeamDoc();
+    const { id: _drop, ...rest } = next as any;
+    await ref.set(rest);
+  } else {
+    const { db } = await fb();
+    const { doc, updateDoc } = await import('firebase/firestore');
+    await updateDoc(doc(db, 'teams', team.id), body);
+  }
+  if (logText) await teamLog(team.id, logText);
+  return next;
+}
+
+export async function inviteToTeam(team: Team, email: string): Promise<Team> {
+  const e = lower(email);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Enter a valid email address.');
+  if (team.memberEmails.includes(e)) throw new Error('Already on the team.');
+  if (team.people.length >= TEAM_LIMIT) throw new Error(`The Team plan covers up to ${TEAM_LIMIT} people.`);
+  return saveTeam(team, { memberEmails: [...team.memberEmails, e], people: [...team.people, { email: e, role: 'member' }] }, `Invited ${e}`);
+}
+
+export async function removeFromTeam(team: Team, email: string): Promise<Team> {
+  const e = lower(email);
+  const p = team.people.find((x) => lower(x.email) === e);
+  if (!p || p.role === 'owner') throw new Error('The team owner cannot be removed.');
+  return saveTeam(team, { memberEmails: team.memberEmails.filter((x) => x !== e), members: team.members.filter((u) => u !== p.uid), people: team.people.filter((x) => lower(x.email) !== e) }, `Removed ${e}`);
+}
+
+async function claudeTeamCol(kind: TeamKind) {
+  const { ref } = await claudeTeamDoc();
+  return ref.collection(kind);
+}
+
+export async function teamAdd(teamId: string, kind: TeamKind, rec: Record<string, any>): Promise<string> {
+  const s = await getSession();
+  const body = { ...rec, by: s?.email || s?.name || '', createdAt: new Date().toISOString() };
+  if (mode() === 'claude') return (await (await claudeTeamCol(kind)).add(body)).id;
+  const { db } = await fb();
+  const { collection, addDoc } = await import('firebase/firestore');
+  return (await addDoc(collection(db, 'teamRecords'), { ...body, teamId, kind })).id;
+}
+
+export async function teamList(teamId: string, kind: TeamKind): Promise<RecordBase[]> {
+  let rows: RecordBase[];
+  if (mode() === 'claude') {
+    const snap = await (await claudeTeamCol(kind)).get();
+    rows = snap.docs.map((d: any) => ({ ...(d.data() as RecordBase), id: d.id }));
+  } else {
+    const { db } = await fb();
+    const { collection, query, where, getDocs } = await import('firebase/firestore');
+    const qs = await getDocs(query(collection(db, 'teamRecords'), where('teamId', '==', teamId), where('kind', '==', kind)));
+    rows = qs.docs.map((d) => ({ ...(d.data() as RecordBase), id: d.id }));
+  }
+  return rows.sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+export async function teamUpdate(teamId: string, kind: TeamKind, id: string, patch: Record<string, any>) {
+  const body = { ...patch, updatedAt: new Date().toISOString() };
+  if (mode() === 'claude') { await (await claudeTeamCol(kind)).doc(id).update(body); return; }
+  const { db } = await fb();
+  const { doc, updateDoc } = await import('firebase/firestore');
+  await updateDoc(doc(db, 'teamRecords', id), body);
+}
+
+export async function teamDelete(teamId: string, kind: TeamKind, id: string) {
+  if (mode() === 'claude') { await (await claudeTeamCol(kind)).doc(id).delete(); return; }
+  const { db } = await fb();
+  const { doc, deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(db, 'teamRecords', id));
+}
+
+/** Audit log: who did what, and when. */
+export async function teamLog(teamId: string, action: string) {
+  try { await teamAdd(teamId, 'audit', { action, status: 'logged' }); } catch { /* the log never blocks the action */ }
+}
