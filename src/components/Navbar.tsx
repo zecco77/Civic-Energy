@@ -62,7 +62,7 @@ export function Navbar() {
   const HERO_IS_DARK = false;
   const onSky = HERO_IS_DARK && ink && !menu;
   const inkTone = onSky ? "text-white/90 hover:text-white [text-shadow:0_1px_8px_rgba(6,18,70,.4)]" : "text-[#082E29]/85 hover:text-[#082E29]";
-  const link = ink ? `text-[15px] ${inkTone} transition-colors` : `font-geist-mono text-[13px] uppercase tracking-[0.08em] transition-colors ${dark ? "text-white/80 hover:text-white" : "text-primary/80 hover:text-primary"}`;
+  const link = ink ? `text-[15px] ${inkTone} transition-colors` : `text-[15px] transition-colors ${dark ? "text-white/80 hover:text-white" : "text-primary/80 hover:text-primary"}`;
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 ${clear ? "bg-transparent border-b border-transparent" : "bg-[#F6F5EC] border-b border-primary/10"}`}>
@@ -107,11 +107,11 @@ export function Navbar() {
               <Link to="/profile" className={`${link} flex items-center gap-2`}><UserIcon className="w-4 h-4" /> My profile</Link>
             ) : (<>
               <Link to="/login" className={`${link} px-2`}>Log in</Link>
-              <Link to="/slides" className={ink ? `text-[15px] ${inkTone} px-3 flex items-center gap-2` : `flex items-center gap-3 rounded-full pl-5 pr-1.5 py-1.5 border ${dark ? "border-white/30 text-white" : "border-black/10 bg-white text-primary"} font-geist-mono text-[13px] uppercase tracking-[0.08em]`}>
+              <Link to="/slides" className={ink ? `text-[15px] ${inkTone} px-3 flex items-center gap-2` : `flex items-center gap-3 rounded-full pl-5 pr-1.5 py-1.5 border ${dark ? "border-white/30 text-white" : "border-black/10 bg-white text-primary"} text-[15px]`}>
                 Watch demo <span className={`w-7 h-7 rounded-full grid place-items-center ${dark ? "bg-white/15" : "bg-primary/10"}`}><Play className="w-3 h-3 fill-current" /></span>
               </Link>
             </>)}
-            <Link to={user ? "/search" : "/signup"} className={ink ? (onSky ? "rounded-full px-5 py-2.5 bg-white text-[#082E29] text-[15px] font-medium hover:bg-white/90 shadow-[0_8px_20px_-10px_rgba(6,18,70,.6)]" : "rounded-full px-5 py-2.5 bg-[#082E29] text-white text-[15px] font-medium hover:bg-[#082E29]/90") : "rounded-full px-5 py-2.5 bg-primary text-white font-geist-mono text-[13px] uppercase tracking-[0.08em] hover:bg-primary/90"}>
+            <Link to={user ? "/search" : "/signup"} className={ink ? (onSky ? "rounded-full px-5 py-2.5 bg-white text-[#082E29] text-[15px] font-medium hover:bg-white/90 shadow-[0_8px_20px_-10px_rgba(6,18,70,.6)]" : "rounded-full px-5 py-2.5 bg-[#082E29] text-white text-[15px] font-medium hover:bg-[#082E29]/90") : "rounded-full px-5 py-2.5 bg-primary text-white text-[15px] font-medium hover:bg-primary/90"}>
               {user ? "Find a building" : "Start for free"}
             </Link>
           </div>
@@ -130,8 +130,8 @@ export function Navbar() {
             <Link key={p.path} to={p.path} className="block px-3 py-2.5 rounded-lg text-base text-primary hover:bg-primary/5">{p.name}</Link>
           ))}
           <div className="grid grid-cols-2 gap-2 pt-3">
-            <Link to={user ? "/profile" : "/login"} className="text-center px-3 py-3 rounded-full border border-black/10 bg-white font-geist-mono text-xs uppercase tracking-widest text-primary">{user ? "My profile" : "Log in"}</Link>
-            <Link to="/signup" className="text-center px-3 py-3 rounded-full bg-primary text-white font-geist-mono text-xs uppercase tracking-widest">Start for free</Link>
+            <Link to={user ? "/profile" : "/login"} className="text-center px-3 py-3 rounded-full border border-black/10 bg-white text-[15px] text-primary">{user ? "My profile" : "Log in"}</Link>
+            <Link to="/signup" className="text-center px-3 py-3 rounded-full bg-primary text-white text-[15px] font-medium">Start for free</Link>
           </div>
         </div>
       )}
