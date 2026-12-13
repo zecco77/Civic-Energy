@@ -60,8 +60,8 @@ export function ProfileRecords() {
     <div className="space-y-6">
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
         <h2 className="font-geist text-2xl text-primary">Your plan</h2>
-        <div className="grid sm:grid-cols-3 gap-4 mt-6">
-          {[['Search', 'Free insights', 'Active', 'Full dashboard for every building you open.', '/search', 'Find a building'], ['FileText', '$149 report', 'Per building', 'The analysis as a PDF for a board, lender or tenant.', '/payment', 'Order a report'], ['Scale', 'Shared savings', '10%', 'Of verified savings for 36 months. No savings, no fee.', '/agreement', 'Sign with Civic']].map(([icon, t, tag, d, to, cta], i) => (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          {[['Search', 'Free insights', 'Active', 'Full dashboard for every building you open.', '/search', 'Find a building'], ['FileText', '$149 report', 'Per building', 'The analysis as a PDF for a board, lender or tenant.', '/payment', 'Order a report'], ['ClipboardList', 'Plan and baseline', '$1,500 to $4,000', 'A scope for each fix, rebates stacked and a 12-month baseline.', '/contact', 'Ask for a plan'], ['Scale', 'Shared savings', '10%', 'Of verified savings for 36 months. No savings, no fee.', '/agreement', 'Sign with Civic']].map(([icon, t, tag, d, to, cta], i) => (
             <div key={t} className="rounded-2xl border border-black/[0.06] p-5 flex flex-col">
               <Stamp name={icon} tone={i % 2 ? 'green' : 'orange'} width={84} />
               <p className="font-medium mt-4">{t}</p>
@@ -69,6 +69,16 @@ export function ProfileRecords() {
               <p className="text-sm text-primary/60 mt-2 flex-1">{d}</p>
               <Link to={to} className="text-sm underline underline-offset-4 mt-3">{cta}</Link>
             </div>
+          ))}
+        </div>
+        <p className="text-xs text-primary/45 mt-4">Pilot prices, held for 12 months. <Link to="/pricing" className="underline">See all plans</Link>.</p>
+      </div>
+      <div className="bg-white rounded-[32px] border border-black/5 p-8">
+        <h2 className="font-geist text-2xl text-primary">Your workspace</h2>
+        <p className="text-sm text-primary/55 mt-1">Free during early access. These become the Professional and Team plans for firms.</p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-6">
+          {[['/explorer', 'Building explorer', 'Filter, map and export Chicago buildings'], ['/portfolios', 'Portfolios and pipeline', 'Saved buildings, alerts, follow-ups'], ['/compare', 'Compare buildings', 'Up to 4 side by side'], ['/assistant', 'Civic assistant', 'Ask the building data'], ['/tools/roi', 'ROI calculator', 'Payback, NPV and ROI'], ['/tools/benchmarking-checklist', 'Benchmarking checklist', 'The City filing, step by step']].map(([to, t, d]) => (
+            <Link key={to} to={to} className="rounded-2xl border border-black/[0.06] p-4 hover:border-black/20 transition-colors"><p className="font-medium text-primary">{t}</p><p className="text-sm text-primary/55 mt-0.5">{d}</p></Link>
           ))}
         </div>
       </div>

@@ -224,6 +224,11 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
             <div className="hidden lg:block mt-6 px-2 space-y-2 text-sm">
               <p className="font-geist-mono text-[10px] uppercase tracking-[0.18em] text-primary/45 pb-1">Workspace</p>
               <Link to="/profile" className="block text-primary/70 hover:text-primary">My buildings</Link>
+              <Link to={`/building/${building.id}`} className="block text-primary/70 hover:text-primary">Full profile and scenarios</Link>
+              <Link to={`/report/building/${building.id}`} className="block text-primary/70 hover:text-primary">Print data sheet</Link>
+              <Link to="/compare" className="block text-primary/70 hover:text-primary">Compare buildings</Link>
+              <Link to="/portfolios" className="block text-primary/70 hover:text-primary">Portfolios and pipeline</Link>
+              <Link to="/tools/roi" className="block text-primary/70 hover:text-primary">ROI calculator</Link>
               <Link to="/contractors" className="block text-primary/70 hover:text-primary">Contractors</Link>
               <Link to="/agreement" className="block text-primary/70 hover:text-primary">Savings agreement</Link>
               <Link to="/methodology" className="block text-primary/70 hover:text-primary">How we estimate</Link>
@@ -331,7 +336,11 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
                           <div key={k}><p className="text-[11px] text-white/55">{k}</p><p className="font-geist text-[22px] leading-tight tabular-nums mt-1" style={hl ? { color: '#B9E4C2' } : {}}>{v}</p></div>
                         ))}
                       </div>
-                      <p className="text-[11px] text-white/55 mt-4">Or pay nothing upfront: with a shared-savings agreement you pay a share of savings only after they show up on the bill.</p>
+                      <p className="text-[11px] text-white/55 mt-4">Larger projects can be repaid through the property tax bill with C-PACE. Or pay nothing upfront: with a shared-savings agreement you pay a share of savings only after they show up on the bill.</p>
+                      <div className="flex flex-wrap gap-2 mt-4">
+                        <Link to="/contact" className="h-9 px-4 rounded-full bg-white text-sm inline-flex items-center gap-1.5" style={{ color: INK }}>Get the plan and baseline, $1,500 to $4,000 <ArrowRight className="w-3.5 h-3.5" /></Link>
+                        <Link to="/tools/roi" className="h-9 px-4 rounded-full border border-white/25 text-white text-sm inline-flex items-center">Run the ROI calculator</Link>
+                      </div>
                     </div>
                     <button onClick={() => setStep('fix')} className="w-full sm:w-auto h-11 px-5 rounded-full text-white text-sm font-medium flex items-center justify-center gap-2" style={{ background: INK }}>Next: get it done <ArrowRight className="w-4 h-4" /></button>
                   </div>
@@ -408,18 +417,40 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
               <p className="text-xs text-primary/55 mt-1">{confidence === 'High' ? 'Based on reported electricity, gas and an ENERGY STAR score.' : confidence === 'Medium' ? 'Based on reported energy use. Upload bills to make it precise.' : 'Little reported data. Upload bills for real numbers.'}</p>
               <button onClick={() => setStep('verify')} className="text-xs underline mt-2">Upload bills</button>
             </div>
-            <div className="rounded-xl border border-black/[0.06] bg-white p-4">
-              <Label>Building report</Label>
-              <p className="font-geist text-lg leading-snug mt-2">Reviewed by a Civic analyst, $149</p>
-              <p className="text-xs text-primary/55 mt-1">Checked against your bills, signed off as a PDF for a board, lender, tenant or insurer.</p>
-              <Link to="/payment" className="inline-flex mt-3 h-9 px-4 rounded-full text-white text-sm items-center gap-1.5" style={{ background: INK }}>Order the report <ArrowRight className="w-3.5 h-3.5" /></Link>
-            </div>
-            <div className="rounded-xl p-4 text-white" style={{ background: INK }}>
-              <p className="font-geist-mono text-[10px] uppercase tracking-[0.18em] text-white/55">Shared savings</p>
-              <p className="font-geist text-lg leading-snug mt-1">Pay 10% of verified savings, for 36 months</p>
-              <p className="text-white/60 text-xs mt-1">No savings, no fee.</p>
-              <Link to="/agreement" className="inline-flex mt-3 h-9 px-4 rounded-full bg-white text-sm items-center gap-1.5" style={{ color: INK }}>Sign with Civic <ArrowRight className="w-3.5 h-3.5" /></Link>
-            </div>
+            {(() => {
+              const spend = f.totalAnnualCost || 0;
+              const fit = spend >= 500000 ? 'shared' : spend >= 100000 ? 'plan' : 'report';
+              const opts: [string, string, string, string, string, string, string][] = [
+                ['report', 'Building report', '$149', '$299', 'Reviewed by a Civic analyst and signed off as a PDF for a board, lender, tenant or insurer.', '/payment', 'Order the report'],
+                ['plan', 'Plan and baseline', '$1,500 to $4,000', '$2,500 to $7,500', 'A scope for each fix, rebates and C-PACE stacked, and a 12-month baseline. You run the work.', '/contact', 'Ask for a plan'],
+                ['shared', 'Shared savings', '10% of verified savings', '15%', '$0 upfront. Civic delivers the plan, and bills for 36 months only on savings that show up on the bill.', '/agreement', 'Sign with Civic'],
+              ];
+              return (
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2"><Label>Your options</Label>{spend > 0 && <span className="text-[11px] text-primary/50">Spends about {fmt(spend)} a year</span>}</div>
+                  {opts.map(([k, t, price, was, d, to, cta]) => {
+                    const best = k === fit;
+                    return (
+                      <div key={k} className={`rounded-xl p-4 ${best ? 'text-white' : 'border border-black/[0.06] bg-white'}`} style={best ? { background: INK } : {}}>
+                        <div className="flex items-center justify-between gap-2"><p className={`font-geist-mono text-[10px] uppercase tracking-[0.18em] ${best ? 'text-white/55' : 'text-primary/45'}`}>{t}</p>{best && <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: '#C9D1BC', color: INK }}>Best fit</span>}</div>
+                        <p className="font-geist text-lg leading-snug mt-1.5">{price}</p>
+                        <p className={`text-[11px] ${best ? 'text-white/50' : 'text-primary/45'}`}><span className="line-through">{was}</span> pilot price</p>
+                        <p className={`text-xs mt-2 ${best ? 'text-white/65' : 'text-primary/55'}`}>{d}</p>
+                        <Link to={to} className={`inline-flex mt-3 h-9 px-4 rounded-full text-sm items-center gap-1.5 ${best ? 'bg-white' : 'text-white'}`} style={best ? { color: INK } : { background: INK }}>{cta} <ArrowRight className="w-3.5 h-3.5" /></Link>
+                      </div>
+                    );
+                  })}
+                  <div className="rounded-xl border border-black/[0.06] bg-white p-4">
+                    <Label>Free with your account</Label>
+                    <ul className="mt-2 space-y-1.5 text-sm">
+                      {[[`/report/building/${building.id}`, 'Print the data sheet'], [`/building/${building.id}`, 'Full profile, scores and scenarios'], ['/compare', 'Compare up to 4 buildings'], ['/tools/roi', 'Retrofit ROI calculator']].map(([to, l]) => (
+                        <li key={l}><Link to={to} className="flex items-center justify-between gap-2 text-primary/75 hover:text-primary">{l}<ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-50" /></Link></li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })()}
             <p className="text-[11px] text-primary/45">Figures are estimates from City of Chicago Energy Benchmarking data and typical ComEd and Peoples Gas rates. <Link to="/methodology" className="underline">How we estimate</Link>.</p>
           </aside>
         </div>
