@@ -32,6 +32,31 @@ const HERO_IMG: Partial<Record<string, [string, string]>> = {
 };
 const HERO_FACTS = ['3,852 Chicago buildings', 'City records, 2014 to 2023', 'ComEd and Peoples Gas rebates', 'Paid only from verified savings'];
 // Each page's card sums up that page's own content.
+type CardVariant = 'list' | 'steps' | 'stat' | 'chips' | 'rows' | 'tiles';
+const HERO_STYLE: Record<string, { v: CardVariant; stat?: [string, string]; place?: string }> = {
+  'About Civic Energy': { v: 'stat', stat: ['3,852', 'Chicago buildings in the City data'], place: 'items-end justify-start' },
+  'Agreements': { v: 'steps', place: 'items-center justify-end' },
+  'Careers': { v: 'chips', place: 'items-end justify-center' },
+  'Chicago Building Intelligence Report': { v: 'stat', stat: ['28,329', 'yearly energy reports, 2014 to 2023'], place: 'items-start justify-end' },
+  'Data sources': { v: 'steps', place: 'items-end justify-start' },
+  'Free tool · Chicago benchmarking checklist': { v: 'list', place: 'items-center justify-center' },
+  'Free tool · Retrofit ROI calculator': { v: 'tiles', place: 'items-end justify-end' },
+  'Free tools': { v: 'tiles', place: 'items-center justify-start' },
+  'How it works': { v: 'steps', place: 'items-center justify-end' },
+  'Library': { v: 'chips', place: 'items-start justify-start' },
+  'Methodology': { v: 'steps', place: 'items-end justify-center' },
+  'Pricing': { v: 'rows', place: 'items-center justify-center' },
+  'Resources': { v: 'tiles', place: 'items-end justify-end' },
+  'Small business & home': { v: 'stat', stat: ['50,000 sq ft', 'The City only tracks buildings above this size'], place: 'items-start justify-end' },
+  'Solutions': { v: 'tiles', place: 'items-center justify-start' },
+  'Upgrades': { v: 'chips', place: 'items-end justify-start' },
+  'Why Civic': { v: 'steps', place: 'items-center justify-end' },
+  'For energy consultants': { v: 'list', place: 'items-end justify-start' },
+  'For ESCOs and retrofit providers': { v: 'steps', place: 'items-center justify-end' },
+  'For building owners': { v: 'rows', place: 'items-end justify-center' },
+  'For property managers': { v: 'tiles', place: 'items-center justify-start' },
+  'For real estate investors': { v: 'chips', place: 'items-start justify-end' },
+};
 const HERO_CARD: Record<string, [string, string[]]> = {
   'About Civic Energy': ['Civic in short', ['Chicago-based, founder-funded', 'City data turned into a ranked plan', 'A licensed contractor for each fix', 'Paid only when savings show up']],
   'Agreements': ['How signing works', ['Fill in the details online', 'Sign as owner or contractor', 'Civic countersigns after review', 'Templates: have a lawyer review']],
@@ -44,7 +69,7 @@ const HERO_CARD: Record<string, [string, string[]]> = {
   'How it works': ['Four steps, one partner', ['Diagnose the waste', 'Plan by payback, rebates stacked', 'Fix with a licensed contractor', 'Verify on the bill']],
   'Library': ['In the library', ['Benchmarking guides', 'ComEd and Peoples Gas rebates', 'C-PACE financing', 'Practical fixes']],
   'Methodology': ['How a number is made', ['Energy reported to the City', 'Priced at ComEd and Peoples Gas rates', 'Compared with similar buildings', 'Your bills replace estimates']],
-  'Pricing': ['Plans for owners', ['Full insights: free', 'Reviewed report: $99', 'Plan and baseline: $1,500 to $5,000', 'Shared savings: 20 to 30%']],
+  'Pricing': ['Plans for owners', ['Full insights: Free', 'Reviewed report: $99', 'Plan and baseline: $1,500 to $5,000', 'Shared savings: 20 to 30%']],
   'Resources': ['Open, no email form', ['Chicago Building Intelligence Report', 'Methods in full', 'Free tools', 'Guides and insights']],
   'Small business & home': ['Four numbers, a free estimate', ['For buildings under 50,000 sq ft', 'Shops, restaurants, homes, two-flats', 'Free ComEd and Peoples Gas help', 'A plan to keep the savings']],
   'Solutions': ['Built for', ['Energy consultants', 'ESCOs and retrofit firms', 'Owners and property managers', 'Real estate investors']],
@@ -52,13 +77,14 @@ const HERO_CARD: Record<string, [string, string[]]> = {
   'Why Civic': ['What Civic adds', ['A short list worth fixing', 'A number an owner trusts', 'A project that gets done', 'Savings verified on the bill']],
   'For energy consultants': ['For consultants', ['Ranked, sourced prospect lists', 'Client-ready building profiles', 'A pipeline to work them', 'CSV export']],
   'For ESCOs and retrofit providers': ['For retrofit firms', ['Buildings ranked by opportunity', 'Scenarios with your own costs', 'Payback, NPV and sensitivity', 'Ready for the first call']],
-  'For building owners': ['For owners', ['Full insights, free', '$99 reviewed report', 'Shared savings, no upfront', 'Paid only from verified savings']],
+  'For building owners': ['For owners', ['Full insights: Free', 'Reviewed report: $99', 'Upfront on shared savings: $0', 'Fee: from verified savings']],
   'For property managers': ['For managers', ['Portfolio KPIs', 'Compliance from the City record', 'Alerts when performance moves', 'A report for each owner']],
   'For real estate investors': ['Before you bid', ['Energy cost per sq ft', 'Trend and peers', 'Emissions', 'Data gaps called out']],
 };
 
 export function PageHero({ eyebrow, title, lead, children, art, facts }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; art?: ArtKind; facts?: string[] }) {
   const [img, pos] = HERO_IMG[art || ''] || ['./hero-park.jpg', '50% 70%'];
+  const st = HERO_STYLE[eyebrow] || { v: 'list' as CardVariant, place: 'items-center justify-center' };
   const card: [string, string[]] = facts ? ['Built on City data', facts] : HERO_CARD[eyebrow] || ['Built on City data', HERO_FACTS];
   const [a, ...rest] = eyebrow.split(/\s*·\s*/);
   const b = rest.join(' · ') || 'Chicago';
@@ -75,14 +101,35 @@ export function PageHero({ eyebrow, title, lead, children, art, facts }: { eyebr
         </div>
         <div className="relative overflow-hidden min-h-[380px] lg:min-h-[480px]">
           <motion.img src={img} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: pos }} initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }} />
-          <div className="relative h-full grid place-items-center p-6 md:p-10">
+          <div className={`relative h-full flex p-6 md:p-10 ${st.place || 'items-center justify-center'}`}>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }} className="w-full max-w-[320px] rounded-[28px] p-5 border-[1.5px] border-white/80 backdrop-blur-2xl backdrop-saturate-150" style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.9), rgba(255,255,255,0.66))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 24px 60px rgba(8,46,41,0.25)' }}>
               <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-primary/50">{card[0]}</p>
-              <ul className="mt-4 space-y-2.5">
-                {card[1].map((t) => (
-                  <li key={t} className="flex items-center gap-2.5 text-sm"><span className="w-5 h-5 rounded-full grid place-items-center shrink-0" style={{ background: SAGE }}><svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>{t}</li>
-                ))}
-              </ul>
+              {st.v === 'stat' && st.stat && <div className="mt-3"><p className="font-geist text-[40px] leading-none tracking-[-0.03em]">{st.stat[0]}</p><p className="text-xs text-primary/55 mt-1.5">{st.stat[1]}</p></div>}
+              {(st.v === 'list' || st.v === 'stat') && (
+                <ul className={`${st.v === 'stat' ? 'mt-4 pt-4 border-t border-primary/10' : 'mt-4'} space-y-2.5`}>
+                  {card[1].map((t) => <li key={t} className="flex items-center gap-2.5 text-sm"><span className="w-5 h-5 rounded-full grid place-items-center shrink-0" style={{ background: SAGE }}><svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>{t}</li>)}
+                </ul>
+              )}
+              {st.v === 'steps' && (
+                <ol className="mt-3">
+                  {card[1].map((t, k) => <li key={t} className={`flex items-center gap-3 py-2.5 text-sm ${k ? 'border-t border-primary/10' : ''}`}><span className="font-geist text-xl tracking-tight w-7 shrink-0" style={{ color: k === 0 ? ACCENT : INK }}>{String(k + 1).padStart(2, '0')}</span>{t}</li>)}
+                </ol>
+              )}
+              {st.v === 'chips' && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {card[1].map((t, k) => <span key={t} className="rounded-full px-3 py-1.5 text-[13px] border" style={k === 0 ? { background: INK, color: '#fff', borderColor: INK } : { background: 'rgba(255,255,255,0.85)', borderColor: 'rgba(8,46,41,0.12)' }}>{t}</span>)}
+                </div>
+              )}
+              {st.v === 'rows' && (
+                <div className="mt-3">
+                  {card[1].map((t, k) => { const [l, v] = t.split(': '); return <div key={t} className={`flex items-baseline justify-between gap-4 py-2.5 ${k ? 'border-t border-primary/10' : ''}`}><span className="text-sm text-primary/65">{l}</span><span className="font-geist text-lg tracking-tight text-right" style={{ color: k === 0 ? ACCENT : INK }}>{v}</span></div>; })}
+                </div>
+              )}
+              {st.v === 'tiles' && (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {card[1].map((t, k) => <div key={t} className="rounded-2xl p-3 min-h-[74px] flex flex-col justify-between text-[13px] leading-snug" style={k === 0 ? { background: INK, color: '#fff' } : { background: 'rgba(255,255,255,0.85)', border: '1px solid rgba(8,46,41,0.08)' }}><span className="font-geist-mono text-[10px] opacity-60">{String(k + 1).padStart(2, '0')}</span>{t}</div>)}
+                </div>
+              )}
             </motion.div>
           </div>
         </div>
