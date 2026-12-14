@@ -419,11 +419,11 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
             </div>
             {(() => {
               const spend = f.totalAnnualCost || 0;
-              const fit = spend >= 500000 ? 'shared' : spend >= 100000 ? 'plan' : 'report';
+              const fit = spend >= 100000 ? 'portfolio' : 'check';
               const opts: [string, string, string, string, string, string, string][] = [
-                ['report', 'Building report', '$149', '$299', 'Reviewed by a Civic analyst and signed off as a PDF for a board, lender, tenant or insurer.', '/payment', 'Order the report'],
-                ['plan', 'Plan and baseline', '$1,500 to $4,000', '$2,500 to $7,500', 'A scope for each fix, rebates and C-PACE stacked, and a 12-month baseline. You run the work.', '/contact', 'Ask for a plan'],
-                ['shared', 'Shared savings', '10% of verified savings', '15%', '$0 upfront. Civic delivers the plan, and bills for 36 months only on savings that show up on the bill.', '/agreement', 'Sign with Civic'],
+                ['check', 'Fine checker', 'Free', '', 'Chicago reports only today. See what this building would owe under New York, Boston or Denver rules, or check one in those cities.', '/check?city=chicago', 'Check fines'],
+                ['portfolio', 'Compliance platform', '$1,800 a year', '', 'Per building: limits, gaps, fines, plans and board reports for every building you manage, across 7 cities.', '/compliance', 'Open compliance'],
+                ['fix', 'Upgrades', 'No fee to you', '', 'Licensed contractors quote each fix. They pay Civic 2% on completed projects; owners never pay for introductions.', '/contractors', 'Get quotes'],
               ];
               return (
                 <div className="space-y-3">
@@ -434,7 +434,7 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
                       <div key={k} className={`rounded-xl p-4 ${best ? 'text-white' : 'border border-black/[0.06] bg-white'}`} style={best ? { background: INK } : {}}>
                         <div className="flex items-center justify-between gap-2"><p className={`font-geist-mono text-[10px] uppercase tracking-[0.18em] ${best ? 'text-white/55' : 'text-primary/45'}`}>{t}</p>{best && <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: '#C9D1BC', color: INK }}>Best fit</span>}</div>
                         <p className="font-geist text-lg leading-snug mt-1.5">{price}</p>
-                        <p className={`text-[11px] ${best ? 'text-white/50' : 'text-primary/45'}`}><span className="line-through">{was}</span> pilot price</p>
+                        {was && <p className={`text-[11px] ${best ? 'text-white/50' : 'text-primary/45'}`}><span className="line-through">{was}</span> pilot price</p>}
                         <p className={`text-xs mt-2 ${best ? 'text-white/65' : 'text-primary/55'}`}>{d}</p>
                         <Link to={to} className={`inline-flex mt-3 h-9 px-4 rounded-full text-sm items-center gap-1.5 ${best ? 'bg-white' : 'text-white'}`} style={best ? { color: INK } : { background: INK }}>{cta} <ArrowRight className="w-3.5 h-3.5" /></Link>
                       </div>

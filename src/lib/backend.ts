@@ -244,7 +244,7 @@ export async function deletePortfolio(id: string) {
 
 // ---------- Orders and agreements ----------
 export interface RecordBase { id?: string; createdAt?: string; status: string; [k: string]: any }
-export type Kind = 'orders' | 'agreements' | 'portfolios' | 'pipeline' | 'searches';
+export type Kind = 'orders' | 'agreements' | 'portfolios' | 'pipeline' | 'searches' | 'compliance';
 
 export async function addRecord(kind: Kind, rec: RecordBase): Promise<string> {
   const body: any = { ...rec, createdAt: new Date().toISOString() };

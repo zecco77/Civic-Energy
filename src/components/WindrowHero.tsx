@@ -19,7 +19,7 @@ function hash(x: number, y: number) { let h = (Math.imul(x, 374761393) + Math.im
 function noise(x: number, y: number) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
 const fbm = (x: number, y: number) => noise(x, y) * 0.6 + noise(x * 2.03 + 11, y * 2.03 + 5) * 0.28 + noise(x * 4.1 + 3, y * 4.1 + 9) * 0.12;
 
-const PHRASES = ['See where it leaks.', 'Fix what pays back first.', 'Pay only when it stops.'];
+const PHRASES = ['See the fine before it lands.', 'Fix what closes the gap first.', 'New York to Denver, one platform.'];
 
 export function EngravedScene({ seed = 7, className = '' }: { seed?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -391,10 +391,10 @@ export function WindrowHero({ search, below }: { search: ReactNode; below?: Reac
       <div className="relative z-10 h-full max-w-[1400px] mx-auto px-5 sm:px-10 pt-20 md:pt-24 pb-[30vh] md:pb-[18vh] flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8 lg:gap-12">
         <div className="min-w-0 lg:flex-1">
           <span className="inline-flex items-center gap-2.5 rounded-full p-1 pr-4 font-geist-mono text-[11px] sm:text-[12px] uppercase tracking-[0.12em] text-white" style={{ background: W_INK }}>
-            <span className="rounded-full px-2.5 py-1" style={{ background: '#C9D1BC', color: W_INK }}>Civic</span>Chicago building energy
+            <span className="rounded-full px-2.5 py-1" style={{ background: '#C9D1BC', color: W_INK }}>Civic</span>Building performance compliance
           </span>
           <h1 className="mt-5 font-geist font-medium tracking-[-0.04em] leading-[1.02] text-[34px] sm:text-[44px] md:text-[52px] lg:text-[58px]">
-            <span className="block"><span ref={line1} className="inline-block" style={{ color: W_INK }}>Your building wastes energy.</span></span>
+            <span className="block"><span ref={line1} className="inline-block" style={{ color: W_INK }}>Every building under its limit.</span></span>
             <span className="block min-h-[2em] sm:min-h-[1em]" style={{ color: W_ENERGY }} aria-label={PHRASES[0]}>
               {typed}<span className="inline-block w-[3px] h-[0.8em] ml-1 align-[-0.05em] animate-pulse" style={{ background: W_ENERGY }} />
             </span>
@@ -406,7 +406,7 @@ export function WindrowHero({ search, below }: { search: ReactNode; below?: Reac
         </div>
         <div className="lg:max-w-[380px] lg:pt-14 shrink-0">
           <p className="text-[14px] md:text-[15px] leading-[1.65]" style={{ color: W_INK, opacity: 0.8 }}>
-            For Chicago owners who know they're wasting energy but not what to fix first. Civic turns the city's own data into a ranked plan, matches a licensed contractor to each fix, and gets paid only when the savings show up on your bill.
+            For property managers in cities that fine buildings for energy and carbon. Civic tracks every building's limit in New York, Washington State, Boston, Denver, DC, St. Louis and Chicago, prices the fine, and builds the plan that closes the gap.
           </p>
         </div>
       </div>

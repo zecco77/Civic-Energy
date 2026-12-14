@@ -5,6 +5,9 @@ import { useState, useEffect, useRef } from "react";
 import { onSession, Session } from "../lib/backend";
 
 const PRODUCTS = [
+  { name: "Compliance", path: "/compliance", note: "Every building, every limit" },
+  { name: "Fine checker", path: "/check", note: "7 cities, free" },
+  { name: "Cities", path: "/cities", note: "Laws, fines, deadlines" },
   { name: "Building explorer", path: "/explorer", note: "Scored, sourced, exportable" },
   { name: "Solutions", path: "/solutions", note: "By customer" },
   { name: "Portfolios", path: "/portfolios", note: "KPIs, alerts, pipeline" },
@@ -19,10 +22,10 @@ const PRODUCTS = [
 ];
 
 const PILLAR_MENU = [
-  { n: 1, key: "Diagnose", title: ["Find the", "waste"], links: [["Building search", "/search"], ["Building explorer", "/explorer"], ["Compare buildings", "/compare"]] },
-  { n: 2, key: "Plan", title: ["Ranked by", "payback"], links: [["Portfolios", "/portfolios"], ["Team workspace", "/workspace"], ["Assistant", "/assistant"]] },
+  { n: 1, key: "Diagnose", title: ["See the", "fine"], links: [["Fine checker", "/check"], ["Cities and laws", "/cities"], ["Chicago search", "/search"]] },
+  { n: 2, key: "Plan", title: ["Close the", "gap"], links: [["Compliance", "/compliance"], ["Portfolios", "/portfolios"], ["Team workspace", "/workspace"]] },
   { n: 3, key: "Fix", title: ["From plan", "to installed"], links: [["Upgrades", "/upgrades"], ["Contractors", "/contractors"]] },
-  { n: 4, key: "Verify", title: ["Proof on", "the bill"], links: [["Savings agreement", "/agreement"]] },
+  { n: 4, key: "Verify", title: ["Proof for", "the board"], links: [["Board report", "/compliance/report"], ["Assistant", "/assistant"]] },
 ];
 
 // Each pillar's stamp, the same set used across the site.
@@ -92,7 +95,7 @@ export function Navbar() {
                 </div>
               )}
             </div>
-            <Link to="/solutions" className={link}>Solutions</Link>
+            <Link to="/cities" className={link}>Cities</Link>
             <Link to="/resources" className={link}>Resources</Link>
             <Link to="/pricing" className={link}>Pricing</Link>
           </div>
@@ -111,7 +114,7 @@ export function Navbar() {
                 Watch demo <span className={`w-7 h-7 rounded-full grid place-items-center ${dark ? "bg-white/15" : "bg-primary/10"}`}><Play className="w-3 h-3 fill-current" /></span>
               </Link>
             </>)}
-            <Link to={user ? "/search" : "/signup"} className={ink ? (onSky ? "rounded-full px-5 py-2.5 bg-white text-[#082E29] text-[15px] font-medium hover:bg-white/90 shadow-[0_8px_20px_-10px_rgba(6,18,70,.6)]" : "rounded-full px-5 py-2.5 bg-[#082E29] text-white text-[15px] font-medium hover:bg-[#082E29]/90") : "rounded-full px-5 py-2.5 bg-primary text-white text-[15px] font-medium hover:bg-primary/90"}>
+            <Link to={user ? "/compliance" : "/signup"} className={ink ? (onSky ? "rounded-full px-5 py-2.5 bg-white text-[#082E29] text-[15px] font-medium hover:bg-white/90 shadow-[0_8px_20px_-10px_rgba(6,18,70,.6)]" : "rounded-full px-5 py-2.5 bg-[#082E29] text-white text-[15px] font-medium hover:bg-[#082E29]/90") : "rounded-full px-5 py-2.5 bg-primary text-white text-[15px] font-medium hover:bg-primary/90"}>
               {user ? "Find a building" : "Start for free"}
             </Link>
           </div>

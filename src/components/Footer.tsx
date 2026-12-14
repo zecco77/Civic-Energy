@@ -6,11 +6,11 @@ import { Logo } from './Logo';
    wordmark cut large in white, then the copyright row. */
 
 const COLS: [string, [string, string][]][] = [
-  ['Product', [['Small business & home', '/small-business'], ['Solutions', '/solutions'], ['Platform', '/platform'], ['Pricing', '/pricing']]],
+  ['Platform', [['Compliance', '/compliance'], ['Fine checker', '/check'], ['Board report', '/compliance/report'], ['Solutions', '/solutions'], ['Pricing', '/pricing']]],
+  ['Cities', [['New York', '/cities/nyc'], ['Washington State', '/cities/wa'], ['Boston', '/cities/boston'], ['Denver', '/cities/denver'], ['Washington, DC', '/cities/dc'], ['St. Louis', '/cities/stl'], ['Chicago', '/cities/chicago']]],
   ['Tools', [['Team workspace', '/workspace'], ['Developers API', '/developers'], ['ROI calculator', '/tools/roi'], ['Benchmarking checklist', '/tools/benchmarking-checklist'], ['Opportunity pipeline', '/portfolios?view=pipeline'], ['Data sources', '/data-sources']]],
-  ['Company', [['About', '/about'], ['Team', '/team'], ['Why Civic', '/why-civic'], ['Blog', '/blog'], ['Contact', '/contact']]],
-  ['Resources', [['Savings agreement', '/agreement'], ['Chicago report', '/resources/chicago-report'], ['Accuracy', '/accuracy'], ['Privacy', '/privacy'], ['Terms', '/terms']]],
-  ['Connect', [['Email', 'mailto:zecco@civic-energy.com'], ['Medium', 'https://medium.com/@zecci77']]],
+  ['Company', [['About', '/about'], ['Team', '/team'], ['Why Civic', '/why-civic'], ['Blog', '/blog'], ['Contact', '/contact'], ['Email', 'mailto:zecco@civic-energy.com'], ['Medium', 'https://medium.com/@zecci77']]],
+  ['Resources', [['Small business & home', '/small-business'], ['Chicago report', '/resources/chicago-report'], ['Accuracy', '/accuracy'], ['Privacy', '/privacy'], ['Terms', '/terms']]],
 ];
 
 export function Footer() {
@@ -21,12 +21,12 @@ export function Footer() {
         <div className="grid lg:grid-cols-[0.9fr_2.6fr] gap-12 px-6 md:px-10 py-16 md:py-20">
           <div>
             <Link to="/" aria-label="Civic Energy home"><Logo className="h-9 w-auto" /></Link>
-            <p className="font-geist text-2xl md:text-[26px] tracking-tight leading-snug mt-6 max-w-xs">Turning public data into private savings.</p>
+            <p className="font-geist text-2xl md:text-[26px] tracking-tight leading-snug mt-6 max-w-xs">Every building under its city's limit.</p>
             <Link to="/resources" className="inline-flex items-center gap-2.5 mt-6 rounded-full border border-primary/15 bg-white/70 px-4 py-2 text-sm hover:border-primary/35 transition-colors">
-              <span className="w-2 h-2 rounded-full" style={{ background: '#4F8A5B' }} />Early access · Chicago
+              <span className="w-2 h-2 rounded-full" style={{ background: '#4F8A5B' }} />Early access · 7 cities
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6">
             {COLS.map(([h, links]) => (
               <div key={h}>
                 <p className="font-geist-mono text-[11px] uppercase tracking-[0.16em]">{h}</p>

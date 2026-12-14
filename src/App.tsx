@@ -42,6 +42,7 @@ import { SolutionsHub, SolutionPage } from './components/SolutionsPage';
 import { WhyCivicPage } from './components/WhyCivicPage';
 import { UpgradesPage } from './components/UpgradesPage';
 import { ResourcesHub, ChicagoReport } from './components/ResourcesPage';
+import { CitiesHub, CityDetail, CheckPage, CompliancePage, ComplianceReport } from './components/compliance/CompliancePages';
 import { ToolsHub, RoiCalculator, BenchmarkingChecklist } from './components/ToolsPage';
 
 function ScrollToTop() {
@@ -85,6 +86,11 @@ function AppContent() {
         <Route path="classic" element={<LandingPage onSelect={handleSelectBuilding} />} />
         <Route path="search" element={<BuildingSearchPage onSelect={handleSelectBuilding} />} />
         <Route path="explorer" element={<ExplorerPage />} />
+        <Route path="cities" element={<CitiesHub />} />
+        <Route path="cities/:id" element={<CityDetail />} />
+        <Route path="check" element={<CheckPage />} />
+        <Route path="compliance" element={<CompliancePage />} />
+        <Route path="compliance/report" element={<ComplianceReport />} />
         <Route path="building/:id" element={<BuildingProfile />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="portfolios" element={<PortfoliosPage />} />

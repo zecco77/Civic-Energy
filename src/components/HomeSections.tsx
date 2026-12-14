@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, Plus, Minus, Gauge, ShieldCheck, Building2, TrendingUp, Database, FileText, Landmark, Star, Zap, Flame, Coins, HardHat, Receipt, Check, Sparkles, Search, Loader2 } from '../icons';
 import { PILLARS, PillarArt, BuildingTrio, Odometer } from './CalmHome';
 import { TIERS, FAQS } from './PricingPage';
+import { CITIES } from '../lib/cities';
 
 /* Home page sections after the window, in a numbered, framed layout:
    a "[ 0n ] Label" marker band, a two-part chip, a word-by-word headline,
@@ -195,7 +196,7 @@ function Workflow() {
     <section>
       <Marker n={3} label="How it works" />
       <div className={RAIL}>
-        <Head a="From" b="Address to verified bill" title="For Chicago's owners, managers and condo boards." lead="Civic is the end-to-end partner for the people responsible for a building's energy bill, from a two-flat to a high-rise.">
+        <Head a="From" b="Address to verified bill" title="For the managers who answer for every building." lead="Civic is the end-to-end partner for the people responsible for a building's energy bill, from a two-flat to a high-rise.">
           <div className="flex flex-wrap justify-center gap-3 mt-8"><Pill to="/signup">Start for free</Pill><Pill to="/search" light>Find a building</Pill></div>
         </Head>
         <Photo src="./river.jpg" pos="50% 50%" className="border-t border-primary/10 md:aspect-square">
@@ -229,7 +230,7 @@ function Workflow() {
           </motion.div>
         </Photo>
         <div className="grid md:grid-cols-3 border-t border-primary/10">
-          {[[Search, 'Get the free report', 'Any of 3,852 buildings, in seconds.', '/search'], [FileText, 'Order a reviewed report', '$149, signed off by a Civic analyst.', '/payment'], [HardHat, 'Request contractor quotes', 'One message, license checked.', '/contractors']].map(([I, h, t, to]: any, k) => (
+          {[[Search, 'Open the compliance view', 'A sample portfolio across 7 cities.', '/compliance'], [FileText, 'Check a building\'s fine', 'Free, in any of 7 cities.', '/check'], [HardHat, 'Request contractor quotes', 'One message, license checked.', '/contractors']].map(([I, h, t, to]: any, k) => (
             <Link key={h} to={to} className={`group flex items-start gap-4 p-6 md:p-8 hover:bg-white/60 transition-colors ${k < 2 ? 'md:border-r border-b md:border-b-0 border-primary/10' : ''}`}>
               <IconBox I={I} size="w-10 h-10" />
               <span className="flex-1"><span className="block font-geist text-lg">{h}</span><span className="block text-sm text-primary/55 mt-1">{t}</span></span>
@@ -331,10 +332,10 @@ function Compare() {
         <div className="p-6 md:p-10 text-white grid md:grid-cols-[1.2fr_1fr] gap-8 items-center" style={{ background: INK }}>
           <div>
             <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-white/55">Civic Energy</p>
-            <p className="font-geist text-2xl md:text-3xl tracking-tight mt-3">Diagnose, plan, fix and verify, with one partner.</p>
+            <p className="font-geist text-2xl md:text-3xl tracking-tight mt-3">Every building, every city's limit, one platform.</p>
           </div>
           <div className="grid grid-cols-3 gap-4">
-            {[['Free', 'Loss report from public data'], ['2', 'Utilities stacked in one plan'], ['$0', 'Upfront on shared savings']].map(([v, l]) => <div key={l}><p className="font-geist text-3xl tracking-tight">{v}</p><p className="text-xs text-white/60 mt-1">{l}</p></div>)}
+            {[['7', 'Cities and their laws'], ['Free', 'Fine checker'], ['$1,800', 'Per building per year']].map(([v, l]) => <div key={l}><p className="font-geist text-3xl tracking-tight">{v}</p><p className="text-xs text-white/60 mt-1">{l}</p></div>)}
           </div>
         </div>
         <p className="px-6 md:px-10 py-6 text-sm text-primary/60 border-t border-primary/10">The City data is public, and free tools like ENERGY STAR Portfolio Manager build on it. <Link to="/why-civic" className="underline">See what Civic adds and what is live today</Link>, or read the <Link to="/resources/chicago-report" className="underline">Chicago Building Intelligence Report</Link>.</p>
@@ -449,17 +450,17 @@ function GetStarted() {
       <div className={RAIL}>
         <div className="grid lg:grid-cols-[1.3fr_1fr] border-b border-primary/10">
           <div className="px-6 md:px-12 py-14 md:py-20 lg:border-r border-b lg:border-b-0 border-primary/10">
-            <Words text="Start your building's journey with Civic." className="font-geist text-[38px] md:text-[60px] tracking-[-0.035em] leading-[1.02] max-w-xl" />
-            <p className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">Full insights free for any building. A $149 report when you need it on paper. A fixed-fee plan for mid-size buildings, and shared savings for large ones, paid only from verified results.</p>
-            <div className="flex flex-wrap gap-3 mt-8"><Pill to="/signup">Start for free</Pill><Pill to="/small-business" light>Small business and home</Pill></div>
-            <p className="text-xs text-primary/50 mt-5">Free for any building · No card needed</p>
+            <Words text="Put every building under its limit." className="font-geist text-[38px] md:text-[60px] tracking-[-0.035em] leading-[1.02] max-w-xl" />
+            <p className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">Check any building's fine free in seven cities. Managers pay $1,800 per building a year for the compliance platform. Contractors, never owners, pay a fee on completed projects.</p>
+            <div className="flex flex-wrap gap-3 mt-8"><Pill to="/check">Check a building</Pill><Pill to="/compliance" light>See a sample portfolio</Pill></div>
+            <p className="text-xs text-primary/50 mt-5">Free fine checker · No card needed</p>
           </div>
           <Photo src="./lakefront.jpg" pos="45% 60%" className="min-h-[380px]">
             <div className="h-full flex flex-col justify-center gap-4 p-6 md:p-10">
-              <Glass className="p-6"><p className="font-geist text-5xl tracking-[-0.04em]">3,852</p><p className="text-sm text-primary/60 mt-1">Chicago buildings ready to search</p></Glass>
+              <Glass className="p-6"><p className="font-geist text-5xl tracking-[-0.04em]">7 cities</p><p className="text-sm text-primary/60 mt-1">New York, Washington State, Boston, Denver, DC, St. Louis, Chicago</p></Glass>
               <div className="grid grid-cols-2 gap-4">
-                <Glass className="p-5"><p className="text-xs text-primary/55">Upfront on shared savings</p><p className="font-geist text-3xl tracking-tight mt-2">$0</p></Glass>
-                <Glass className="p-5"><p className="text-xs text-primary/55">Reviewed report</p><p className="font-geist text-3xl tracking-tight mt-2">$149</p></Glass>
+                <Glass className="p-5"><p className="text-xs text-primary/55">New York fine per ton</p><p className="font-geist text-3xl tracking-tight mt-2">$268</p></Glass>
+                <Glass className="p-5"><p className="text-xs text-primary/55">Fine checker</p><p className="font-geist text-3xl tracking-tight mt-2">Free</p></Glass>
               </div>
             </div>
           </Photo>
@@ -470,10 +471,41 @@ function GetStarted() {
   );
 }
 
+/* ---------- Cities: every law Civic covers ---------- */
+function CitiesSection() {
+  const list = [...CITIES].sort((a, b) => a.order - b.order);
+  const tone: Record<string, [string, string]> = { Fining: [ACCENT, '#fff'], Deadline: ['#F3C89A', INK], Watch: [SAGE, INK], 'Test bench': ['rgba(8,46,41,.08)', INK] };
+  return (
+    <section className="border-b border-primary/10">
+      <div className={RAIL}>
+        <Head a="Cities" b="7 laws, one platform" title="One platform for every city that fines buildings." lead="Civic knows each city's limits, fines and deadlines. A manager sees every building's gap in one place, whatever city it is in.">
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><Pill to="/check">Check a building</Pill><Pill to="/cities" light>All cities</Pill></div>
+        </Head>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 border-t border-primary/10">
+          {list.map((c, i) => (
+            <Link key={c.id} to={`/cities/${c.id}`} className={`group p-6 md:p-7 border-b border-primary/10 hover:bg-white/60 transition-colors ${i % 4 !== 3 ? 'lg:border-r' : ''} ${i % 2 === 0 ? 'sm:border-r lg:border-r' : ''} border-primary/10`}>
+              <span className="inline-flex rounded-full px-2.5 py-1 font-geist-mono text-[10px] uppercase tracking-[0.14em]" style={{ background: tone[c.stage][0], color: tone[c.stage][1] }}>{c.stage}</span>
+              <p className="font-geist text-2xl tracking-tight mt-5">{c.name}</p>
+              <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.14em] text-primary/50 mt-1">{c.law}</p>
+              <p className="text-sm text-primary/65 mt-4 leading-relaxed">{c.penalty}.</p>
+              <span className="inline-flex items-center gap-1 mt-5 font-geist-mono text-[10.5px] uppercase tracking-[0.14em] text-primary/50 group-hover:text-primary">Rules and dates <ArrowRight className="w-3 h-3" /></span>
+            </Link>
+          ))}
+          <Link to="/compliance" className="group p-6 md:p-7 border-b border-primary/10 flex flex-col justify-between text-white" style={{ background: INK }}>
+            <p className="font-geist text-2xl tracking-tight leading-snug">See a sample portfolio across six cities.</p>
+            <span className="inline-flex items-center gap-1 mt-6 font-geist-mono text-[10.5px] uppercase tracking-[0.14em] text-white/70 group-hover:text-white">Open compliance <ArrowRight className="w-3 h-3" /></span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function HomeSections() {
   return (
     <div className="text-primary">
       <Platform />
+      <CitiesSection />
       <Why />
       <Workflow />
       <DataSources />

@@ -7,10 +7,10 @@ import { BrandPage, PageHero, Section, Btn, Grid, Cell, ClosingCTA, Eyebrow, INK
    mid-size buildings, shared savings for large ones, and a free check for small business and home. */
 
 export const TIERS = [
-  { eyebrow: 'Every building', name: 'Full insights', price: 'Free', unit: 'with a free account', for: "Any of the 3,852 benchmarked Chicago buildings, or yours from its bills.", items: ['Yearly spend, likely waste and how it compares', 'Every fix ranked by payback, with its rebate', 'Licensed contractors for each fix', 'Bill tracking against your baseline'], cta: ['Find my building', '/search'] },
-  { eyebrow: 'One building, reviewed', name: 'Building report', price: '$149', was: '$299', unit: 'one time, per building', for: 'For your board, lender, tenants or insurer.', items: ['Checked by a Civic analyst', 'Your bills folded in, if you share them', 'Each fix with cost, payback and rebate', 'A PDF with every source cited'], cta: ['Order the report', '/payment'] },
-  { eyebrow: 'Mid-size buildings', name: 'Plan and baseline', price: '$1,500 to $4,000', was: '$2,500 to $7,500', unit: 'one time, by building size', for: 'Owners who want to manage the work themselves.', items: ['ComEd, Peoples Gas and C-PACE stacked', 'A scope for each fix, ready for quotes', 'A baseline from 12 months of your bills', 'Quote requests to licensed contractors'], cta: ['Ask for a plan', '/contact'] },
-  { eyebrow: 'Large buildings', name: 'Shared savings', price: '10%', was: '15%', unit: 'of verified savings, for 36 months', for: 'Buildings spending more than about $500,000 a year on energy.', items: ['$0 upfront from you', 'Everything in the plan, delivered for you', 'Weather-adjusted baseline agreed before any work', 'Billed only on savings that show up on the bill, with a yearly cap'], cta: ['Sign with Civic', '/agreement'], featured: true },
+  { eyebrow: 'Any building, any city', name: 'Fine checker', price: 'Free', unit: 'no account needed', for: 'See this period\'s and next period\'s fine under your city\'s law.', items: ['7 cities and their published rules', 'Carbon, energy or score, whichever the city uses', 'Both compliance periods side by side', 'Chicago building search included'], cta: ['Check a building', '/check'] },
+  { eyebrow: 'Property managers and owners', name: 'Portfolio', price: '$1,800', unit: 'per building per year, 10-building minimum', for: 'Every building\'s limit, gap, fine and plan in one place, across cities.', items: ['Compliance dashboard across all cities', 'Upgrade planner with cost and payback', 'Board reports and CSV export', 'Deadlines, team tasks and an audit log'], cta: ['Open compliance', '/compliance'], featured: true },
+  { eyebrow: 'Filing season', name: 'Filing pack', price: '$900', unit: 'per building per filing', for: 'The numbers and documents your certifying professional needs.', items: ['Emissions or energy worked out from your data', 'Assumptions and sources on every figure', 'Ready for the engineer who signs', 'Shared with your partner engineer'], cta: ['Ask about filing', '/contact'] },
+  { eyebrow: 'Upgrades', name: 'Project fee', price: '2%', unit: 'of project value, paid by the contractor or lender', for: 'Owners never pay for introductions to contractors or financing.', items: ['Quotes from licensed contractors', 'Financing options such as PACE', 'Scopes taken from your saved plan', 'Charged only on completed projects'], cta: ['Find contractors', '/contractors'] },
 ];
 
 const FIRM_PLANS = [
@@ -21,22 +21,21 @@ const FIRM_PLANS = [
 ];
 
 export const FAQS = [
-  ['Is Civic for owners or for firms?', "Both, with different prices. Owners use the dashboard free and pay only for the $149 report, a plan, or from verified savings. Consultants, ESCOs and managers who work many buildings use the explorer, portfolios, pipeline and reports, which will be paid plans for firms. During early access those are open with a free account."],
-  ['If the data is public, what am I paying for?', "Not the raw data. Civic joins each building's records across years and sources under one ID, checks them, scores the opportunity with the evidence shown, models the money, flags changes, and keeps your portfolios, pipeline and reports in one place. Bills and interval data you add make it specific to your buildings."],
-  ['What do I get free, and what is the $299 report?', "Everything on the dashboard is free with an account: the loss, the comparison, the ranked plan, contractors and bill tracking. A free account also prints a data sheet for any building. The $149 report is reviewed: a Civic analyst checks the numbers, folds in your bills if you share them, and signs off a PDF you can hand to a board, lender, tenant or insurer."],
-  ['How are the estimates made?', "From the energy your building reported to the City of Chicago, priced at typical ComEd and Peoples Gas rates, then compared with every Chicago building of the same type. Bills or utility data replace the estimates with your real numbers. The Methodology page has the details."],
-  ['What if my building is not in the city data?', "Only buildings over 50,000 sq ft must report, so most smaller buildings are not in it. Upload 12 months of bills, or use the free bills check for small business and home, and Civic works the same way."],
-  ['How does shared savings work?', "We agree a weather-adjusted baseline in writing before any work starts. After the upgrades, each month is compared with that baseline. You pay 10% of the verified savings during the pilot (15% after) for 36 months, with a yearly cap. If there are no savings, there is no fee."],
-  ['Who pays the contractors?', "You do, under your own contract with each contractor, and you keep the equipment. Civic is not a party to the install contract. Contractor partners pay Civic a referral fee on completed jobs, so owners never pay for introductions."],
-  ['Do you replace the free utility programs?', "No. ComEd and Peoples Gas assessments and rebates are part of every plan. Civic handles what they leave to you: stacking both utilities, finding contractors, and tracking the savings afterwards."],
-  ['Is my data private?', "The first report uses public city data. Bills and utility data you share stay private to your account and are used only for your building."],
+  ['Which cities does Civic cover?', 'New York (Local Law 97), Washington State (Clean Buildings Performance Standard), Boston (BERDO), Denver (Energize Denver), Washington DC (BEPS), St. Louis (BEPS) and Chicago (benchmarking). Each city\'s limits, fines and deadlines are built in.'],
+  ['Who is Civic for?', 'Property management firms and owners with 10 to 200 covered buildings. One manager sees every building\'s limit, gap and fine, across cities, and the plan that closes it.'],
+  ['Does Civic file for me?', 'Civic prepares the numbers and documents. Where a city requires a licensed professional to certify a filing, a partner engineer signs it.'],
+  ['How accurate is the fine estimate?', 'It uses each city\'s published rules and the energy data you enter. Where a city sets targets building by building (Denver, Washington State, St. Louis, DC), you enter your target from the city notice. It is an estimate, not a filing.'],
+  ['What does the upgrade planner assume?', 'Typical savings and planning-level costs for common upgrades, shown on each one. Contractor quotes replace them before you decide.'],
+  ['Who pays the contractors?', 'You do, under your own contract, and you keep the equipment. Contractors and lenders pay Civic a 2% fee on completed projects, so owners never pay for introductions.'],
+  ['Can I try it without an account?', 'Yes. The fine checker is free, and the compliance dashboard opens with a sample portfolio across seven cities. Sign in to add your own buildings.'],
+  ['Is my data private?', 'Energy data you enter stays private to your account (or your team, on a team workspace) and is used only for your buildings.'],
 ];
 
 export function PricingPage() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <BrandPage>
-      <PageHero art="pricing" eyebrow="Pricing" title={<>Free to start. Paid from results.</>} lead="Pilot prices for our first Chicago buildings and firms, held for 12 months. Every building gets full insights free. A $149 report puts them on paper for one building. Mid-size buildings can buy a plan and run it themselves. Large buildings pay only from savings that show up on the bill." />
+      <PageHero art="pricing" eyebrow="Pricing" title={<>Priced per building, against the fine.</>} lead="The fine checker is free in every city. Managers pay a yearly fee per building for the compliance platform. Contractors and lenders, never owners, pay a fee on completed projects." />
 
       <Section>
         <Grid cols={4}>
@@ -77,35 +76,35 @@ export function PricingPage() {
         <p className="text-xs text-primary/45 mt-4">Plan limits are being validated with customers and may change before paid plans start. Nobody is charged during early access.</p>
       </Section>
 
-      <Section eyebrow="Which one fits" title="Pick by what your building spends on energy" lead="Shared savings only makes sense when the savings are large enough to share. Smaller buildings get more from a plan or the free programs.">
+      <Section eyebrow="Against the fine" title="What one building costs next to what it could owe" lead="Examples from the fine checker with typical energy use. Your buildings will differ; check them free.">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-t border-primary/15">
-            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Yearly energy spend</th><th className="py-4 pr-4 font-normal">Typical building</th><th className="py-4 pr-4 font-normal">Best fit</th><th className="py-4 font-normal">You pay</th></tr></thead>
+            <thead><tr className="text-primary/50"><th className="py-4 pr-4 font-normal">Building</th><th className="py-4 pr-4 font-normal">Law</th><th className="py-4 pr-4 font-normal">Fine per year, no action</th><th className="py-4 font-normal">Civic per year</th></tr></thead>
             <tbody className="divide-y divide-primary/10 border-y border-primary/15">
-              {[['Any size', 'Any building, to see where it stands', 'Full insights, then the report if you need it on paper', 'Free, or $149 for the report'], ['Over $500,000', 'Office towers, hotels, large multifamily', 'Shared savings', '10% of verified savings for 36 months'], ['$100,000 to $500,000', 'Mid-size multifamily, schools, offices', 'Plan and baseline', '$2,500 to $7,500 once'], ['Under $30,000', 'Shops, restaurants, homes, two-flats', 'Full insights from your bills', 'Free. Contractors pay referral fees on completed jobs']].map((r) => (
-                <tr key={r[0]}><td className="py-4 pr-4 font-medium">{r[0]}</td><td className="py-4 pr-4 text-primary/65">{r[1]}</td><td className="py-4 pr-4">{r[2]}</td><td className="py-4 text-primary/65">{r[3]}</td></tr>
+              {[['62,000 sq ft co-op, gas heat', 'New York LL97, 2030 limits', 'About $49,500', '$1,800'], ['88,000 sq ft office, steam', 'New York LL97, 2030 limits', 'About $66,700', '$1,800'], ['48,000 sq ft condos', 'Boston BERDO, 2030 limits', 'About $28,300', '$1,800'], ['140,000 sq ft office over target', 'Washington State CBPS', 'Up to $145,000', '$1,800']].map((r) => (
+                <tr key={r[0]}><td className="py-4 pr-4 font-medium">{r[0]}</td><td className="py-4 pr-4 text-primary/65">{r[1]}</td><td className="py-4 pr-4" style={{ color: ACCENT }}>{r[2]}</td><td className="py-4 text-primary/65">{r[3]}</td></tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-primary/45 mt-4">The median benchmarked Chicago building spends about $169,000 a year on energy. Not sure? Your building's free insights show its estimate.</p>
+        <p className="text-xs text-primary/45 mt-4">Fines from each city's published rate: $268 per ton in New York, $234 per ton in Boston, up to $5,000 plus $1 per sq ft a year in Washington State. See <Link to="/cities" className="underline">every city's rules</Link>.</p>
       </Section>
 
-      <Section eyebrow="How Civic gets paid" title="One partner, three agreements, no hidden fees">
+      <Section eyebrow="How Civic gets paid" title="Three ways, no hidden fees">
         <Grid cols={3}>
-          {[['You and Civic', 'A shared-savings agreement or a fixed-fee plan. It sets the baseline, how savings are measured, the payment schedule and a cap.'], ['Civic and each contractor', 'A partner agreement: active City of Chicago license, insurance, response times, clear pricing, and a referral fee to Civic on completed jobs.'], ['You and the contractor', 'The normal install contract and permit. You own the equipment. Civic is not a party, so the work stays between you and a licensed pro.']].map(([t, d]) => (
+          {[['Managers and owners', 'A yearly subscription per building for the compliance platform, and a filing pack in filing season if you want one.'], ['Contractors and lenders', 'A 2% fee on completed projects that come through a Civic plan. Owners never pay for introductions.'], ['Partner engineers', 'Licensed professionals certify filings where a city requires it. They set their own fee; Civic prepares the work.']].map(([t, d]) => (
             <Cell key={t} {...stampOf(t)}><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 leading-relaxed">{d}</p></Cell>
           ))}
         </Grid>
-        <p className="text-xs text-primary/45 mt-4">Agreement templates are on the <Link to="/agreement" className="underline">agreement page</Link>. Have an Illinois attorney review any agreement before you sign.</p>
+        <p className="text-xs text-primary/45 mt-4">Prices are starting points for our first firms and may change. Annual contracts are paid up front; discounts start above 50 buildings.</p>
       </Section>
 
-      <Section eyebrow="How we set these prices" title="Priced against what owners pay today" lead="Each owner price sits below the service it replaces, because Civic starts from the City record and your bills instead of a site visit, and you keep control of the work.">
+      <Section eyebrow="How we set these prices" title="Priced against the fine, not other software" lead="A building that is 100 tons over New York's cap owes $26,800 a year. A plan that closes the gap pays for a year of Civic many times over.">
         <Grid cols={3}>
           {([
-            ['Reviewed report, $299 ($149 pilot)', 'A desk review by a Civic analyst, with your bills if you share them. An ASHRAE Level 1 walk-through audit typically runs $1,500 to $5,000 for a smaller building.', 'https://envigilance.com/energy-monitoring/ashrae-energy-audit/', 'Envigilance, ASHRAE audit guide'],
-            ['Plan and baseline, about $0.05 per sq ft ($1,500 to $4,000 pilot)', 'A scope for each fix, the rebates and a 12-month baseline. A Level 2 audit, the usual next step, typically costs $0.10 to $0.30 per sq ft.', 'https://safetyculture.com/audits/building-energy-audit', 'SafetyCulture, building energy audits'],
-            ['Shared savings, 15% (10% pilot)', 'In a classic shared-savings contract the energy company pays for the project and keeps most of the savings. With Civic you fund the work and own the equipment, so Civic takes a smaller share.', 'https://energy.hawaii.gov/wp-content/uploads/2012/06/Pros-and-Cons-of-guaranteed-vs.-shared-energy-savings-2013.pdf', 'Hawaii State Energy Office'],
+            ['$1,800 per building per year', 'One building over its limit by a small margin can owe more than this in a single year. The price covers the dashboard, plans, reports and deadlines.', 'https://www.environmentenergyleader.com/articles/45382-nyc-local-law-97-2030-limits-make-retrofit-timing-urgent', 'Environment+Energy Leader, LL97 2030 limits'],
+            ['$900 per filing pack', 'Filings in New York are certified by a registered design professional. Civic prepares the numbers so their hours go down.', 'https://nyc.gov/ll97', 'NYC Buildings, LL97'],
+            ['2% project fee', 'New York\'s 2030 period alone needs $12 to 15 billion of upgrades across 15,000 buildings. Contractors pay for qualified, scoped work.', 'https://www.yardi.com/blog/building-managers-respond/', 'Yardi, Building managers respond'],
           ] as [string, string, string, string][]).map(([t, d, u, src]) => (
             <Cell key={t}><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 leading-relaxed">{d}</p><a href={u} target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-primary/45 underline mt-4">Source: {src}</a></Cell>
           ))}

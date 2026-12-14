@@ -70,7 +70,7 @@ const HERO_CARD: Record<string, [string, string[]]> = {
   'How it works': ['Four steps, one partner', ['Diagnose the waste', 'Plan by payback, rebates stacked', 'Fix with a licensed contractor', 'Verify on the bill']],
   'Library': ['In the library', ['Benchmarking guides', 'ComEd and Peoples Gas rebates', 'C-PACE financing', 'Practical fixes']],
   'Methodology': ['How a number is made', ['Energy reported to the City', 'Priced at ComEd and Peoples Gas rates', 'Compared with similar buildings', 'Your bills replace estimates']],
-  'Pricing': ['Plans for owners', ['Full insights: Free', 'Reviewed report: $149', 'Plan and baseline: $1,500 to $4,000', 'Shared savings: 10%']],
+  'Pricing': ['Per building', ['Fine checker: Free', 'Portfolio: $1,800 a year', 'Filing pack: $900', 'Project fee: 2%, never the owner']],
   'Resources': ['Open, no email form', ['Chicago Building Intelligence Report', 'Methods in full', 'Free tools', 'Guides and insights']],
   'Small business & home': ['Four numbers, a free estimate', ['For buildings under 50,000 sq ft', 'Shops, restaurants, homes, two-flats', 'Free ComEd and Peoples Gas help', 'A plan to keep the savings']],
   'Solutions': ['Built for', ['Energy consultants', 'ESCOs and retrofit firms', 'Owners and property managers', 'Real estate investors']],
@@ -78,16 +78,16 @@ const HERO_CARD: Record<string, [string, string[]]> = {
   'Why Civic': ['What Civic adds', ['A short list worth fixing', 'A number an owner trusts', 'A project that gets done', 'Savings verified on the bill']],
   'For energy consultants': ['For consultants', ['Ranked, sourced prospect lists', 'Client-ready building profiles', 'A pipeline to work them', 'CSV export']],
   'For ESCOs and retrofit providers': ['For retrofit firms', ['Buildings ranked by opportunity', 'Scenarios with your own costs', 'Payback, NPV and sensitivity', 'Ready for the first call']],
-  'For building owners': ['For owners', ['Full insights: Free', 'Reviewed report: $149', 'Upfront on shared savings: $0', 'Fee: from verified savings']],
-  'For property managers': ['For managers', ['Portfolio KPIs', 'Compliance from the City record', 'Alerts when performance moves', 'A report for each owner']],
+  'For building owners': ['For owners', ['Fine checker: Free', 'Compliance: $1,800 a building', 'Contractor intros: no fee', 'Fee: from verified savings']],
+  'For property managers': ['For managers', ['Every building, every city', 'Limit, gap and fine', 'Deadlines in one list', 'A board report in one click']],
   'Developers · Open data API': ['The open data API', ['No key needed', 'Latest record per building', 'Full reporting history', 'Rebuilt on every release']],
   'For real estate investors': ['Before you bid', ['Energy cost per sq ft', 'Trend and peers', 'Emissions', 'Data gaps called out']],
 };
 
-export function PageHero({ eyebrow, title, lead, children, art, facts }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; art?: ArtKind; facts?: string[] }) {
-  const [img, pos] = HERO_IMG[art || ''] || ['./hero-park.jpg', '50% 70%'];
+export function PageHero({ eyebrow, title, lead, children, art, facts, photo, cardTitle }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; art?: ArtKind; facts?: string[]; photo?: [string, string]; cardTitle?: string }) {
+  const [img, pos] = photo || HERO_IMG[art || ''] || ['./hero-park.jpg', '50% 70%'];
   const st = HERO_STYLE[eyebrow] || { v: 'list' as CardVariant, place: 'items-center justify-center' };
-  const card: [string, string[]] = facts ? ['Built on City data', facts] : HERO_CARD[eyebrow] || ['Built on City data', HERO_FACTS];
+  const card: [string, string[]] = facts ? [cardTitle || 'Built on City data', facts] : HERO_CARD[eyebrow] || ['Built on City data', HERO_FACTS];
   const [a, ...rest] = eyebrow.split(/\s*·\s*/);
   const b = rest.join(' · ') || 'Chicago';
   return (

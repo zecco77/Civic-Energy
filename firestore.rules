@@ -16,10 +16,10 @@ service cloud.firestore {
 
     // Orders, agreements, portfolios, pipeline and saved searches: each person sees only their own rows.
     match /{kind}/{docId} {
-      allow read, update, delete: if kind in ['orders', 'agreements', 'portfolios', 'pipeline', 'searches']
+      allow read, update, delete: if kind in ['orders', 'agreements', 'portfolios', 'pipeline', 'searches', 'compliance']
         && request.auth != null && resource.data.uid == request.auth.uid
         && (request.method != 'update' || request.resource.data.uid == request.auth.uid);
-      allow create: if kind in ['orders', 'agreements', 'portfolios', 'pipeline', 'searches']
+      allow create: if kind in ['orders', 'agreements', 'portfolios', 'pipeline', 'searches', 'compliance']
         && request.auth != null && request.resource.data.uid == request.auth.uid;
     }
 

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, FormEvent } from 'react';
 import { WindrowHero, W_INK } from './WindrowHero';
 import { BuildingDashboard } from './BuildingDashboard';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { BrandSelect } from './Select';
+import { CITIES } from '../lib/cities';
 import { motion, useScroll, useTransform, useInView, useMotionValueEvent, useMotionTemplate } from 'motion/react';
 import { Search, MapPin, ArrowRight, ShieldCheck, Gauge, Zap, Lock, TrendingUp, Building2, Loader2, CheckCircle2, Play } from '../icons';
 import { Stamp } from '../icons';
@@ -513,6 +515,8 @@ export function CalmHome({ onSelect }: { onSelect?: (b: BenchmarkingData) => voi
   const cardS = useTransform(p, (v) => 1 - 0.22 * ease(clamp((v - 0.82) / 0.18)));
   const cardR = useTransform(p, (v) => `${28 * clamp((v - 0.82) / 0.08)}px`);
 
+  const nav = useNavigate();
+  const [heroCity, setHeroCity] = useState('nyc');
   const run = async (q: string) => {
     if (q.trim().length < 3) return;
     setQuery(q); setBusy(true); setDone(true);
@@ -520,7 +524,7 @@ export function CalmHome({ onSelect }: { onSelect?: (b: BenchmarkingData) => voi
   };
   const submit = (e: FormEvent) => { e.preventDefault(); run(query); };
 
-  const MARQUEE = ['City of Chicago Data Portal', 'ENERGY STAR Portfolio Manager', 'ComEd Energy Efficiency', 'Peoples Gas Efficiency', 'Chicago PACE', 'Cook County C-PACE', 'NREL ComStock', 'City license lookup'];
+  const MARQUEE = ['NYC Local Law 97', 'Washington Clean Buildings', 'Boston BERDO', 'Energize Denver', 'DC BEPS', 'St. Louis BEPS', 'Chicago Energy Benchmarking', 'ENERGY STAR Portfolio Manager'];
 
   return (
     <div className="-mt-16 text-primary" style={{ background: BG }}>
@@ -530,11 +534,13 @@ export function CalmHome({ onSelect }: { onSelect?: (b: BenchmarkingData) => voi
       <section className="relative h-[100svh] min-h-[680px]">
         <WindrowHero
           search={
-            <form onSubmit={submit} className="flex items-center gap-2.5 h-11 pl-4">
+            <form onSubmit={(e) => { e.preventDefault(); nav(`/check?city=${heroCity}`); }} className="flex items-center gap-2.5 h-11 pl-4">
               <MapPin className="w-4 h-4 shrink-0 text-[#082E29]/45" />
-              <label htmlFor="calm-q" className="sr-only">Chicago building name or address</label>
-              <input id="calm-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={typeof window !== 'undefined' && window.innerWidth < 640 ? 'Enter a Chicago address' : 'Enter a Chicago building address (e.g., Franklin Center)'} className="flex-1 min-w-0 bg-transparent outline-none text-[13.5px] text-[#082E29] placeholder:text-[#082E29]/45" />
-              <button className={`h-full px-5 rounded-full text-[13.5px] font-medium shrink-0 transition-colors ${query.trim() ? 'text-white' : 'text-[#082E29]/55 bg-[#082E29]/[0.06] hover:bg-[#082E29]/[0.1]'}`} style={query.trim() ? { background: W_INK } : undefined}>Analyze</button>
+              <label htmlFor="calm-city" className="sr-only">City</label>
+              <BrandSelect id="calm-city" aria-label="City" value={heroCity} onChange={(e) => setHeroCity(e.target.value)} className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[#082E29] h-full">
+                {CITIES.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.short}</option>)}
+              </BrandSelect>
+              <button className="h-full px-5 rounded-full text-[13.5px] font-medium shrink-0 text-white" style={{ background: W_INK }}>Check fines</button>
             </form>
           }
           below={done && (
@@ -550,7 +556,7 @@ export function CalmHome({ onSelect }: { onSelect?: (b: BenchmarkingData) => voi
 
       {/* Programme strip */}
       <section className="py-10 text-center border-y border-dashed border-primary/20">
-            <p className="mt-8 font-geist-mono text-[11px] tracking-[0.2em] text-primary/50">WORKS WITH PUBLIC DATA AND PROGRAMS FROM</p>
+            <p className="mt-8 font-geist-mono text-[11px] tracking-[0.2em] text-primary/50">BUILT ON THE RULES OF</p>
             <div className="mt-4 max-w-3xl mx-auto overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
               <div className="flex gap-12 w-max animate-[civic-marquee_28s_linear_infinite]">
                 {[...MARQUEE, ...MARQUEE].map((m, k) => <span key={k} className="font-geist text-base md:text-lg whitespace-nowrap text-primary/70">{m}</span>)}

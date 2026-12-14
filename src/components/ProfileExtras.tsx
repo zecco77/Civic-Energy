@@ -61,7 +61,7 @@ export function ProfileRecords() {
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
         <h2 className="font-geist text-2xl text-primary">Your plan</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-          {[['Search', 'Free insights', 'Active', 'Full dashboard for every building you open.', '/search', 'Find a building'], ['FileText', '$149 report', 'Per building', 'The analysis as a PDF for a board, lender or tenant.', '/payment', 'Order a report'], ['ClipboardList', 'Plan and baseline', '$1,500 to $4,000', 'A scope for each fix, rebates stacked and a 12-month baseline.', '/contact', 'Ask for a plan'], ['Scale', 'Shared savings', '10%', 'Of verified savings for 36 months. No savings, no fee.', '/agreement', 'Sign with Civic']].map(([icon, t, tag, d, to, cta], i) => (
+          {[['Search', 'Fine checker', 'Free', 'This and next period\'s fine under any of 7 city laws.', '/check', 'Check a building'], ['ClipboardList', 'Compliance', '$1,800 per building a year', 'Every building\'s limit, gap, fine and plan, across cities.', '/compliance', 'Open compliance'], ['FileText', 'Filing pack', '$900 per filing', 'The numbers your certifying engineer needs.', '/contact', 'Ask about filing'], ['Wrench', 'Upgrades', 'No fee to you', 'Contractors pay 2% on completed projects.', '/contractors', 'Get quotes']].map(([icon, t, tag, d, to, cta], i) => (
             <div key={t} className="rounded-2xl border border-black/[0.06] p-5 flex flex-col">
               <Stamp name={icon} tone={i % 2 ? 'green' : 'orange'} width={84} />
               <p className="font-medium mt-4">{t}</p>
@@ -75,9 +75,9 @@ export function ProfileRecords() {
       </div>
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
         <h2 className="font-geist text-2xl text-primary">Your workspace</h2>
-        <p className="text-sm text-primary/55 mt-1">Free during early access. These become the Professional and Team plans for firms.</p>
+        <p className="text-sm text-primary/55 mt-1">Free during early access.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-6">
-          {[['/workspace', 'Team workspace', 'Shared portfolios, tasks, branding, audit log'], ['/explorer', 'Building explorer', 'Filter, map and export Chicago buildings'], ['/portfolios', 'Portfolios and pipeline', 'Saved buildings, alerts, follow-ups'], ['/compare', 'Compare buildings', 'Up to 4 side by side'], ['/assistant', 'Civic assistant', 'Ask the building data'], ['/tools/roi', 'ROI calculator', 'Payback, NPV and ROI'], ['/tools/benchmarking-checklist', 'Benchmarking checklist', 'The City filing, step by step'], ['/developers', 'Open data API', 'Every building as JSON']].map(([to, t, d]) => (
+          {[['/compliance', 'Compliance', 'Every building, every city\'s limit'], ['/cities', 'Cities and laws', 'Rules, fines and deadlines in 7 cities'], ['/workspace', 'Team workspace', 'Shared portfolios, tasks, branding, audit log'], ['/explorer', 'Building explorer', 'Filter, map and export Chicago buildings'], ['/portfolios', 'Portfolios and pipeline', 'Saved buildings, alerts, follow-ups'], ['/compare', 'Compare buildings', 'Up to 4 side by side'], ['/assistant', 'Civic assistant', 'Ask the building data'], ['/tools/roi', 'ROI calculator', 'Payback, NPV and ROI'], ['/tools/benchmarking-checklist', 'Benchmarking checklist', 'The City filing, step by step'], ['/developers', 'Open data API', 'Every building as JSON']].map(([to, t, d]) => (
             <Link key={to} to={to} className="rounded-2xl border border-black/[0.06] p-4 hover:border-black/20 transition-colors"><p className="font-medium text-primary">{t}</p><p className="text-sm text-primary/55 mt-0.5">{d}</p></Link>
           ))}
         </div>
@@ -85,7 +85,7 @@ export function ProfileRecords() {
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
         <h2 className="font-geist text-2xl text-primary">Report orders</h2>
         {orders === null ? <p className="text-primary/50 mt-4">Loading...</p> : orders.length === 0 ? (
-          <p className="text-primary/60 mt-4">No reports yet. <Link to="/payment" className="underline">Order one for $149</Link>.</p>
+          <p className="text-primary/60 mt-4">No reports yet. <Link to="/compliance/report" className="underline">Make a board report</Link> from your compliance buildings.</p>
         ) : <ul className="mt-2">{orders.map((r) => <Row key={r.id} r={r} title={`${r.kind}: ${r.building || r.address}`} sub={`$${r.price} · ordered ${when(r.createdAt)} · ref ${String(r.id).slice(0, 8).toUpperCase()}`} />)}</ul>}
       </div>
       <div className="bg-white rounded-[32px] border border-black/5 p-8">
