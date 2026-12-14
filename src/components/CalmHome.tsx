@@ -130,20 +130,20 @@ function DashboardMock() {
 export const PILLARS = [
   {
     key: 'Diagnose', tag: 'See the loss', title: 'Find the waste before you spend a dollar',
-    lead: "Your building's yearly loss from the City of Chicago's own benchmarking data, compared with similar buildings nearby, in seconds.",
-    items: [['3,852 Chicago buildings', 'Every benchmarked building from 2014 to 2023, searchable by name, address, neighborhood or ZIP.'], ['Neighbour comparison', 'See how your energy use stacks up against similar buildings within a few blocks.'], ['No data? Use your bills', 'Small businesses and homes get an estimate from four numbers on their utility bills.']],
+    lead: "Your building's fine and yearly loss from its city's own benchmarking data, compared with similar buildings in the same city, in seconds.",
+    items: [['54,000 buildings, six cities', 'Every benchmarked building in Chicago, New York, Boston, Seattle, Denver and DC, searchable by name, address or ZIP.'], ['Neighbour comparison', 'See how your energy use stacks up against similar buildings within a few blocks.'], ['No data? Use your bills', 'Small businesses and homes get an estimate from four numbers on their utility bills.']],
     links: ['Search', 'Small business'],
   },
   {
     key: 'Plan', tag: 'Stack every rebate', title: 'A plan ranked by payback, with the money attached',
-    lead: 'Each fix comes with its cost range, its yearly savings and the ComEd, Peoples Gas or C-PACE support that applies.',
+    lead: 'Each fix comes with its cost range, the tons or kBtu it removes from the gap, and the utility rebates and PACE financing that apply.',
     items: [['Ranked actions', 'Lighting, HVAC, envelope and controls, ordered by payback for your building.'], ['Rebates stacked', 'Electric and gas incentives in one plan, so nothing is left on the table.'], ['Financing options', 'C-PACE repays larger projects through the property tax bill.']],
     links: ['Pricing', 'Agreement'],
   },
   {
     key: 'Fix', tag: 'From plan to installed', title: 'The right contractor for every fix',
     lead: 'Each action routes to a contractor in that trade, with license and insurance checked before any introduction.',
-    items: [['Matched by trade', 'HVAC, lighting, envelope and auditors, chosen for the work you actually need.'], ['License checked', 'Every introduction verified in the City of Chicago license lookup.'], ['One quote request', 'Your building, the work and the budget sent in one message.']],
+    items: [['Matched by trade', 'HVAC, lighting, envelope and auditors, chosen for the work you actually need.'], ['License checked', 'Every introduction verified in the state or city license lookup.'], ['One quote request', 'Your building, the work and the budget sent in one message.']],
     links: ['Contractors', 'Request quote'],
   },
   {
@@ -170,7 +170,7 @@ export function PillarArt({ i, sub }: { i: number; sub: number }) {
   );
   if (i === 1) return (
     <div className={`${box} space-y-2`}>
-      {[['LED retrofit', 'ComEd', '18 mo'], ['HVAC controls', 'ComEd', '36 mo'], ['Air sealing', 'Peoples Gas', '48 mo'], ['Boiler upgrade', 'Peoples Gas + C-PACE', '60 mo']].map(([a, r, p], k) => (
+      {[['LED retrofit', 'Utility rebate', '18 mo'], ['HVAC controls', 'Utility rebate', '36 mo'], ['Air sealing', 'Gas rebate', '48 mo'], ['Heat pumps', 'PACE', '60 mo']].map(([a, r, p], k) => (
         <motion.div key={a} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.08 }} className={`flex items-center gap-3 rounded-lg border p-2.5 text-sm ${k <= sub ? 'border-primary/30 bg-white' : 'border-black/5 opacity-60'}`}>
           <span className={`w-4 h-4 rounded-full border-2 ${k <= sub ? 'bg-primary border-primary' : 'border-primary/30'}`} />
           <span className="flex-1">{a}</span><span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700">{r}</span><span className="text-xs text-primary/50">{p}</span>

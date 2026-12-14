@@ -12,10 +12,10 @@ export const SOLUTIONS: Sol[] = [
   {
     slug: 'energy-consultants', short: 'Energy consultants', eyebrow: 'For energy consultants', art: 'methodology',
     title: 'Know which buildings to call before you call.',
-    lead: 'Civic turns the City of Chicago benchmarking data into ranked, sourced prospect lists, building profiles you can put in front of a client, and a pipeline to work them.',
+    lead: 'Civic turns six cities\' benchmarking data and seven building performance laws into ranked, sourced prospect lists, building profiles you can put in front of a client, and a pipeline to work them.',
     pains: [['Prospecting by hand', 'Finding which large buildings are worth a call means downloading city spreadsheets and cleaning them yourself.'], ['Every proposal starts from zero', 'Floor area, history, peer position and emissions get rebuilt for each building, each time.'], ['Thin evidence', 'Owners ask why their building and why now. A single year of EUI does not answer that.']],
     flow: [['Filter', 'Pick a type, ZIP or neighborhood and a minimum opportunity score in the explorer.'], ['Qualify', 'Open each building: score evidence, trend, peer position, permits and data gaps.'], ['Track', 'Save to a portfolio and move it through your pipeline with notes, tasks and follow-ups.'], ['Deliver', 'Export CSV or print a portfolio report with every source cited.']],
-    tools: [['Building explorer', '/explorer', 'Filter 3,852 buildings and export the list'], ['Building profiles', '/explorer', 'Nine tabs of sourced intelligence per building'], ['Pipeline', '/portfolios?view=pipeline', 'Stages, deal value, follow-ups, notes'], ['Portfolio reports', '/portfolios', 'Printable, cited, client-ready']],
+    tools: [['Building explorer', '/explorer', 'Filter 54,000 buildings in six cities and export the list'], ['Building profiles', '/explorer', 'Nine tabs of sourced intelligence per building'], ['Pipeline', '/portfolios?view=pipeline', 'Stages, deal value, follow-ups, notes'], ['Portfolio reports', '/portfolios', 'Printable, cited, client-ready']],
     cta: ['Start in the explorer', '/explorer'],
   },
   {
@@ -30,8 +30,8 @@ export const SOLUTIONS: Sol[] = [
   {
     slug: 'building-owners', short: 'Building owners', eyebrow: 'For building owners', art: 'pricing',
     title: 'See what your building is losing, for free.',
-    lead: 'Full insights on any benchmarked Chicago building, free with an account. A $149 report puts them on paper. Shared savings means you pay only from savings that show up on the bill.',
-    pains: [['No time to read the data', 'The City publishes your energy use, but not what it costs you or what to do about it.'], ['Rebates are scattered', 'ComEd, Peoples Gas and C-PACE all have programs, with different rules.'], ['Contractors are hard to vet', 'Licenses, trades and track records take hours to check.']],
+    lead: 'See what your building owes under its city\'s law, free. The compliance platform tracks every building\'s limit, gap and plan for $1,800 per building a year.',
+    pains: [['No time to read the data', 'The City publishes your energy use, but not what it costs you or what to do about it.'], ['Rebates are scattered', 'Electric and gas utilities and PACE lenders all have programs, with different rules.'], ['Contractors are hard to vet', 'Licenses, trades and track records take hours to check.']],
     flow: [['Find your building', 'Search by address. Your free dashboard opens in seconds.'], ['See the loss', 'Spend, likely waste and how you compare with buildings like yours.'], ['Pick the fixes', 'Ranked by payback, with rebates stacked.'], ['Get it done', 'Licensed contractors, and a shared-savings option with no upfront cost.']],
     tools: [['Free dashboard', '/search', 'Your building, in seconds'], ['$149 report', '/payment', 'For your board, lender or insurer'], ['Bills check', '/small-business', 'For buildings not in the city data'], ['Shared savings', '/agreement', '10% of verified savings']],
     cta: ['Find my building', '/search'],

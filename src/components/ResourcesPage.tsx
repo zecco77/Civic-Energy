@@ -13,11 +13,12 @@ export function ResourcesHub() {
     ['Chicago benchmarking checklist', '/tools/benchmarking-checklist', 'The City\'s yearly steps in order, with official links.', 'ClipboardCheck', 'Checklist'],
     ['Retrofit ROI calculator', '/tools/roi', 'Payback, NPV and ROI with your own numbers.', 'Calculator', 'ROI'],
     ['Sample portfolio report', '/portfolios', 'Save a few buildings and print a cited portfolio report.', 'FileText', 'Sample'],
-    ['Blog', '/blog', 'Notes on Chicago buildings, data and energy programs.', 'BookOpen', 'Blog'],
+    ['Cities and laws', '/cities', 'Seven building performance laws: limits, fines, deadlines and sources.', 'Landmark', 'Cities'],
+    ['Blog', '/blog', 'Notes on building laws, data and energy programs.', 'BookOpen', 'Blog'],
   ];
   return (
     <BrandPage>
-      <PageHero art="blog" eyebrow="Resources" title={<>Research and tools, not brochures.</>} lead="Data-driven reports on Chicago's buildings, our methods in full, and free tools. Nothing here is behind an email form." />
+      <PageHero art="blog" eyebrow="Resources" title={<>Research and tools, not brochures.</>} lead="City laws and deadlines, data reports, our methods in full, and free tools. Nothing here is behind an email form." />
       <Section>
         <Grid cols={4}>{items.map(([t, to, d, st, lb], k) => <Cell key={t} stamp={st} label={lb} tone={k % 2 ? 'green' : 'orange'} className="min-h-[300px] flex flex-col"><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 flex-1">{d}</p><Link to={to} className="mt-4 text-sm underline">Open</Link></Cell>)}</Grid>
       </Section>
@@ -30,7 +31,7 @@ const median = (a: number[]) => { if (!a.length) return null; const s = [...a].s
 
 export function ChicagoReport() {
   const [all, setAll] = useState<Building[] | null>(null);
-  useEffect(() => { loadBuildings().then(setAll); }, []);
+  useEffect(() => { loadBuildings().then((b) => setAll(b.filter((x) => x.city === 'chicago'))); }, []);
   const r = useMemo(() => {
     if (!all) return null;
     const e = all.filter((b) => b.eui != null);

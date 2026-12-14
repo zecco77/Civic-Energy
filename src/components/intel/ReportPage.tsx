@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { loadBuildings, Building, fmt, DATASET } from '../../lib/intel';
+import { loadBuildings, Building, fmt, DATASET, datasetFor } from '../../lib/intel';
 import { listRecords, RecordBase, getMyTeam, teamList, Branding } from '../../lib/backend';
 import { useSession } from './ui';
 import { alertsFor } from './PortfoliosPage';
@@ -63,7 +63,7 @@ export function ReportPage() {
         <p className="text-primary/60 mt-2">{bs.length} buildings · {(tot.sqft / 1e6).toFixed(2)}M sq ft · prepared for {session?.name || 'you'}</p>
 
         <h2 className="font-geist-mono text-[11px] uppercase tracking-[0.18em] text-primary/50 mt-10 border-b border-dashed border-primary/20 pb-2">Executive summary</h2>
-        <p className="mt-4 leading-relaxed">This portfolio spends about <b>{fmt.money(tot.cost)}</b> a year on energy (modeled at typical Chicago rates) and reported <b>{fmt.int(tot.ghg)} tCO2e</b> of emissions in the latest year. <b>{high.length}</b> of {bs.length} buildings score 60 or more for opportunity, which makes them first candidates for bills review and a walkthrough. {alerts.filter((a) => a.kind === 'Compliance').length ? `${alerts.filter((a) => a.kind === 'Compliance').length} have a City reporting status other than Submitted.` : 'All buildings show a Submitted status in the latest City record.'}</p>
+        <p className="mt-4 leading-relaxed">This portfolio spends about <b>{fmt.money(tot.cost)}</b> a year on energy (modeled at typical local commercial rates) and reported <b>{fmt.int(tot.ghg)} tCO2e</b> of emissions in the latest year. <b>{high.length}</b> of {bs.length} buildings score 60 or more for opportunity, which makes them first candidates for bills review and a walkthrough. {alerts.filter((a) => a.kind === 'Compliance').length ? `${alerts.filter((a) => a.kind === 'Compliance').length} have a City reporting status other than Submitted.` : 'All buildings show a Submitted status in the latest City record.'}</p>
 
         <h2 className="font-geist-mono text-[11px] uppercase tracking-[0.18em] text-primary/50 mt-10 border-b border-dashed border-primary/20 pb-2">Buildings ranked by opportunity</h2>
         <table className="w-full text-[12px] mt-3">
@@ -86,7 +86,7 @@ export function ReportPage() {
         </>}
 
         <h2 className="font-geist-mono text-[11px] uppercase tracking-[0.18em] text-primary/50 mt-10 border-b border-dashed border-primary/20 pb-2">Sources and method</h2>
-        <p className="text-[12px] text-primary/65 mt-3 leading-relaxed">Energy use, floor area, type, ENERGY STAR scores and emissions: {DATASET.publisher}, {DATASET.name} ({DATASET.url}), latest year each building reported. Spend is modeled from reported fuel use at $0.095/kWh electricity, $0.85/therm gas and $0.0085/kBtu district steam. The opportunity score (0 to 100) adds five public signals: gap to the same-type peer median, scale of spend, five-year trend, ENERGY STAR score and building age. A high score marks a building worth investigating; it does not prove a retrofit will pay. Bills or interval data replace modeled figures. Prepared by Civic Energy, civic-energy.com.</p>
+        <p className="text-[12px] text-primary/65 mt-3 leading-relaxed">Energy use, floor area, type, ENERGY STAR scores and emissions: each city's public benchmarking data ({[...new Set(bs.map((b) => datasetFor(b.city).publisher))].join('; ')}), latest year each building reported. Spend is modeled from reported fuel use at $0.095/kWh electricity, $0.85/therm gas and $0.0085/kBtu district steam. The opportunity score (0 to 100) adds five public signals: gap to the same-type peer median, scale of spend, five-year trend, ENERGY STAR score and building age. A high score marks a building worth investigating; it does not prove a retrofit will pay. Bills or interval data replace modeled figures. Prepared by Civic Energy, civic-energy.com.</p>
         <BrandFoot brand={brand} />
       </div>
     </div>
@@ -118,7 +118,7 @@ export function BuildingSheet() {
         <BrandHead brand={brand} kind="Building intelligence data sheet" date={date} />
         <p className="font-geist-mono text-[11px] uppercase tracking-[0.18em] text-primary/50 mt-10">{b.civicId} · {b.type}</p>
         <h1 className="font-geist text-4xl tracking-[-0.02em] mt-2">{b.name}</h1>
-        <p className="text-primary/60 mt-1">{b.address}, Chicago {b.zip} · {b.area}</p>
+        <p className="text-primary/60 mt-1">{b.address}{b.city === 'chicago' ? ', Chicago' : ''} {b.zip} · {b.area}</p>
         <div className="grid grid-cols-4 gap-4 mt-8 border-y border-dashed border-primary/20 py-5">
           {[['Opportunity score', `${b.score} / 100`], ['EUI vs peer median', `${fmt.one(b.eui)} / ${fmt.one(b.peerMedian)}`], ['Energy spend / yr', `${fmt.money(b.annualCost)} (modeled)`], ['Confidence', `${b.confidence}, ${b.completenessPct}% complete`]].map(([l, v]) => <div key={l}><p className="font-geist-mono text-[10px] uppercase tracking-[0.14em] text-primary/50">{l}</p><p className="font-geist text-xl mt-1">{v}</p></div>)}
         </div>
@@ -134,7 +134,7 @@ export function BuildingSheet() {
         <h2 className="font-geist-mono text-[11px] uppercase tracking-[0.18em] text-primary/50 mt-8 border-b border-dashed border-primary/20 pb-2">Next steps and data gaps</h2>
         <ol className="mt-3 list-decimal pl-5 space-y-1">{b.nextSteps.map((s) => <li key={s}>{s}</li>)}</ol>
         <p className="mt-3 text-primary/65">Missing: {b.completeness.filter((c) => !c.ok).map((c) => c.field).join(', ') || 'nothing in the public record'}.</p>
-        <p className="text-[11px] text-primary/55 mt-10 leading-relaxed">Sources: {DATASET.publisher}, {DATASET.name} ({DATASET.url}). Spend is modeled at typical ComEd and Peoples Gas rates. Public facts, modeled estimates and verified results are labeled separately. A high score marks a building worth investigating; it does not prove a retrofit will pay. Prepared by Civic Energy, civic-energy.com. A reviewed report, checked by a Civic analyst against the building's bills, is available for $149.</p>
+        <p className="text-[11px] text-primary/55 mt-10 leading-relaxed">Sources: {datasetFor(b.city).publisher}, {datasetFor(b.city).name} ({datasetFor(b.city).url}). Spend is modeled at typical {b.cityName} commercial rates. Public facts, modeled estimates and verified results are labeled separately. A high score marks a building worth investigating; it does not prove a retrofit will pay. Prepared by Civic Energy, civic-energy.com. A reviewed report, checked by a Civic analyst against the building's bills, is available for $149.</p>
         <BrandFoot brand={brand} />
       </div>
     </div>

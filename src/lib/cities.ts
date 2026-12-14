@@ -222,7 +222,19 @@ export interface Period { label: string; limit: number; actual: number; unit: st
 export interface Assessment { city: City; eui: number; tons: number; periods: [Period, Period]; energyCost: number }
 
 export const PRICES = { kwh: 0.2, therm: 1.3, oilGal: 4, steamKbtu: 0.035 };
-export const energyCost = (b: CBuilding) => b.kwh * PRICES.kwh + b.therms * PRICES.therm + b.oilGal * PRICES.oilGal + b.steamKbtu * PRICES.steamKbtu;
+/* Typical commercial energy prices by city. Electricity: EIA 2024 average commercial price by state.
+   Gas, oil and steam: typical commercial prices; replace with the building's own rates when known. */
+export const RATES: Record<CityId, { kwh: number; therm: number; oilGal: number; steamKbtu: number; state: string }> = {
+  nyc: { kwh: 0.188, therm: 1.1, oilGal: 4, steamKbtu: 0.035, state: 'New York' },
+  boston: { kwh: 0.209, therm: 1.6, oilGal: 4, steamKbtu: 0.035, state: 'Massachusetts' },
+  wa: { kwh: 0.1, therm: 1.2, oilGal: 4, steamKbtu: 0.03, state: 'Washington' },
+  denver: { kwh: 0.117, therm: 0.8, oilGal: 3.8, steamKbtu: 0.025, state: 'Colorado' },
+  dc: { kwh: 0.171, therm: 1.3, oilGal: 4, steamKbtu: 0.03, state: 'District of Columbia' },
+  stl: { kwh: 0.103, therm: 1.0, oilGal: 3.8, steamKbtu: 0.02, state: 'Missouri' },
+  chicago: { kwh: 0.095, therm: 0.85, oilGal: 3.8, steamKbtu: 0.0085, state: 'Illinois' },
+};
+export const RATES_SOURCE = { label: 'EIA, 2024 average commercial electricity price by state', url: 'https://www.eia.gov/electricity/sales_revenue_price/pdf/table_4.pdf' };
+export const energyCost = (b: CBuilding) => { const r = RATES[b.city] || PRICES; return b.kwh * r.kwh + b.therms * r.therm + b.oilGal * r.oilGal + b.steamKbtu * r.steamKbtu; };
 
 export function assess(b: CBuilding): Assessment {
   const city = cityById(b.city)!;

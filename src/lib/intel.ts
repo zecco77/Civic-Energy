@@ -1,8 +1,9 @@
-// Civic building intelligence: one canonical record per building, built from the City of
-// Chicago Energy Benchmarking dataset bundled with the site (data.cityofchicago.org, xq83-jr8c).
+// Civic building intelligence: one canonical record per building, built from each city's public
+// benchmarking data bundled with the site (Chicago, New York, Boston, Seattle, Denver, Washington DC).
 // Everything here is computed from that public data. Modeled numbers are labeled as modeled.
 import type { BenchmarkingData } from '../services/chicagoData';
 import { loadBenchmarking } from '../services/localBenchmarking';
+import { RATES, CityId } from './cities';
 
 export const DATASET = {
   name: 'Chicago Energy Benchmarking',
@@ -12,14 +13,29 @@ export const DATASET = {
   cadence: 'Annual. Owners report by June 1 for the previous calendar year.',
 };
 
-// Pricing assumptions (editable in the financial tab). Typical Chicago commercial rates.
+/* Where each city's data comes from. */
+export const DATASETS: Record<string, typeof DATASET> = {
+  chicago: DATASET,
+  nyc: { name: 'NYC Local Law 84 benchmarking', publisher: 'City of New York', url: 'https://data.cityofnewyork.us/d/5zyy-y8am', api: 'https://data.cityofnewyork.us/resource/5zyy-y8am.json', cadence: 'Annual. Owners report by May 1 for the previous calendar year.' },
+  boston: { name: 'BERDO reported energy and water metrics', publisher: 'City of Boston', url: 'https://data.boston.gov/dataset/b09a8b71-274b-4365-9ce6-49b8b44602ef', api: 'https://data.boston.gov/api/3/action/datastore_search', cadence: 'Annual. Owners report by May 15.' },
+  wa: { name: 'Seattle Building Energy Benchmarking', publisher: 'City of Seattle', url: 'https://cos-data.seattle.gov/d/teqw-tu6e', api: 'https://cos-data.seattle.gov/resource/teqw-tu6e.json', cadence: 'Annual. Owners report by June 1.' },
+  denver: { name: 'Energize Denver benchmarking', publisher: 'City and County of Denver', url: 'https://denvergov.org/energizedenver', api: 'https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/ArcGIS/rest/services/ODC__2022_Final_Master_Dataset/FeatureServer/28', cadence: 'Annual. Owners report by June 1.' },
+  dc: { name: 'DC Building Energy Benchmarking', publisher: 'District of Columbia DOEE', url: 'https://opendata.dc.gov/datasets/DCGIS::building-energy-benchmarking', api: 'https://opendata.dc.gov', cadence: 'Annual. Owners report by June 1.' },
+};
+export const datasetFor = (city?: string) => DATASETS[city || 'chicago'] || DATASET;
+export const CITY_NAMES: Record<string, string> = { chicago: 'Chicago', nyc: 'New York', boston: 'Boston', wa: 'Seattle', denver: 'Denver', dc: 'Washington, DC' };
+
+// Pricing assumptions (editable in the financial tab): typical commercial rates for the building's city.
 export const DEFAULTS = { elecRate: 0.095, gasRate: 0.85, steamRate: 0.0085, costPerSqFt: 6, discount: 0.07, years: 15, incentivePct: 15 };
+export const ratesFor = (city?: string) => { const r = RATES[(city || 'chicago') as CityId] || RATES.chicago; return { ...DEFAULTS, elecRate: r.kwh, gasRate: r.therm, steamRate: r.steamKbtu }; };
 
 export interface YearPoint { year: number; eui: number | null; wnEui: number | null; ghg: number | null; star: number | null; status: string; elec: number; gas: number; steam: number; rating: number | null }
 
 export interface Signal { key: string; label: string; points: number; max: number; evidence: string; available: boolean }
 
 export interface Building {
+  city: string;            // chicago, nyc, boston, wa, denver, dc
+  cityName: string;
   id: string;              // City benchmarking ID
   civicId: string;         // Canonical Civic ID
   name: string;
@@ -112,22 +128,26 @@ function build(rows: BenchmarkingData[]): Building[] {
       id, latest, history, eui: eui && eui > 0 && eui < 1000 ? eui : null, lastAny,
       sqft: num(latest.gross_floor_area_buildings_sq_ft) || sqftVals[sqftVals.length - 1] || 0,
       type: (latest.primary_property_type || lastAny.primary_property_type || 'Unknown').trim(),
+      city: latest.city || 'chicago',
     };
   });
 
-  // Peer groups by property type (at least 10 buildings with energy data), else all buildings.
+  // Peer groups by city and property type (at least 10 buildings with energy data), else the whole city.
   const groups = new Map<string, number[]>();
-  const all: number[] = [];
-  for (const p of pre) if (p.eui) { (groups.get(p.type) || groups.set(p.type, []).get(p.type)!).push(p.eui); all.push(p.eui); }
-  groups.forEach((v) => v.sort((a, b) => a - b)); all.sort((a, b) => a - b);
+  const cityAll = new Map<string, number[]>();
+  for (const p of pre) if (p.eui) { const k = p.city + '|' + p.type; (groups.get(k) || groups.set(k, []).get(k)!).push(p.eui); (cityAll.get(p.city) || cityAll.set(p.city, []).get(p.city)!).push(p.eui); }
+  groups.forEach((v) => v.sort((a, b) => a - b)); cityAll.forEach((v) => v.sort((a, b) => a - b));
+  const below = (arr: number[], x: number) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < x) lo = m + 1; else hi = m; } return lo; };
 
   return pre.map((p) => {
     const L = p.latest, A = p.lastAny;
-    const own = groups.get(p.type);
+    const own = groups.get(p.city + '|' + p.type);
+    const all = cityAll.get(p.city) || [];
+    const cityName = CITY_NAMES[p.city] || 'Chicago';
     const usePeers = own && own.length >= 10 ? own : all;
-    const peerGroup = own && own.length >= 10 ? p.type : 'All benchmarked buildings';
+    const peerGroup = own && own.length >= 10 ? `${p.type}, ${cityName}` : `All benchmarked buildings, ${cityName}`;
     const peerMedian = quantile(usePeers, 0.5), peerP25 = quantile(usePeers, 0.25);
-    const percentile = p.eui ? Math.round((usePeers.filter((x) => x < p.eui!).length / usePeers.length) * 100) : null;
+    const percentile = p.eui && usePeers.length ? Math.round((below(usePeers, p.eui) / usePeers.length) * 100) : null;
 
     // Trend: least-squares slope of EUI over the last five reported years.
     const pts = p.history.filter((h) => (h.wnEui || h.eui)).slice(-5).map((h) => [h.year, (h.wnEui || h.eui)!] as const);
@@ -141,7 +161,7 @@ function build(rows: BenchmarkingData[]): Building[] {
     const yearBuilt = num(L.year_built) || num(A.year_built);
     const reportedYears = p.history.filter((h) => (h.eui || 0) > 0).length;
     const latestRec = p.history.find((h) => h.year === +(L.data_year || 0));
-    const annualCost = latestRec && (latestRec.elec + latestRec.gas + latestRec.steam) > 0 ? energyCost(latestRec) : null;
+    const annualCost = latestRec && (latestRec.elec + latestRec.gas + latestRec.steam) > 0 ? energyCost(latestRec, ratesFor(p.city)) : null;
 
     // ---- Transparent opportunity score (0-100). Each signal says why it scored. ----
     const signals: Signal[] = [];
@@ -197,17 +217,17 @@ function build(rows: BenchmarkingData[]): Building[] {
     const steps: string[] = [];
     if (!p.eui) steps.push('Ask the owner for 12 months of utility bills. The city record has no usable energy data.');
     else {
-      if (percentile != null && percentile >= 60) steps.push('Confirm the gap with 12 months of bills or ComEd interval data before scoping any project.');
-      steps.push('Check City permits for recent HVAC, envelope or lighting work (Sources tab).');
+      if (percentile != null && percentile >= 60) steps.push('Confirm the gap with 12 months of bills or utility interval data before scoping any project.');
+      steps.push(p.city === 'chicago' ? 'Check City permits for recent HVAC, envelope or lighting work (Sources tab).' : 'Check the city\'s permit records for recent HVAC, envelope or lighting work.');
       if (score >= 55) steps.push('Book a walkthrough (ASHRAE Level 1) to turn signals into a project list.');
       steps.push('Run the financial scenario with the owner\'s actual rates.');
     }
 
     return {
-      id: p.id, civicId: `CIV-CHI-${p.id}`,
-      name: titleCase((L.property_name || A.property_name || L.address || 'Unnamed building').trim()),
-      address: titleCase((L.address || A.address || '').trim()), zip: (L.zip_code || A.zip_code || '').slice(0, 5),
-      area: titleCase((L.community_area || A.community_area || '').trim()), type: p.type,
+      id: p.id, civicId: p.city === 'chicago' ? `CIV-CHI-${p.id}` : `CIV-${p.city.toUpperCase()}-${p.id.replace(p.city + '-', '')}`, city: p.city, cityName,
+      name: (p.city === 'chicago' ? titleCase : (x: string) => x)((L.property_name || A.property_name || L.address || 'Unnamed building').trim()),
+      address: (p.city === 'chicago' ? titleCase : (x: string) => x)((L.address || A.address || '').trim()), zip: (L.zip_code || A.zip_code || '').slice(0, 5),
+      area: (p.city === 'chicago' ? titleCase : (x: string) => x)((L.community_area || A.community_area || '').trim()), type: p.type,
       sqft: p.sqft, yearBuilt, lat: num(L.latitude || A.latitude), lon: num(L.longitude || A.longitude),
       latest: L, latestYear: +(L.data_year || 0), reportedYears, history: p.history,
       eui: p.eui, star, ghg: num(L.total_ghg_emissions_metric_tons_co2e), rating: num(L.chicago_energy_rating),

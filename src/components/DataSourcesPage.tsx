@@ -3,9 +3,14 @@ import { BrandPage, PageHero, Section, Grid, Cell, ClosingCTA, Eyebrow , stampOf
 /* Where the data comes from, and how Civic works when public data is not available. */
 
 const SOURCES = [
+  ['NYC Local Law 84 benchmarking', 'Yearly energy use, floor area, type and ENERGY STAR score for about 35,700 New York buildings.', 'Most buildings over 25,000 sq ft', 'https://data.cityofnewyork.us/d/5zyy-y8am'],
+  ['Boston BERDO energy and water metrics', 'Reported energy use, emissions and ENERGY STAR scores for about 3,700 Boston buildings.', 'Buildings over 20,000 sq ft', 'https://data.boston.gov/dataset/b09a8b71-274b-4365-9ce6-49b8b44602ef'],
+  ['Seattle Building Energy Benchmarking', 'Yearly energy use for about 3,750 Seattle buildings, used for Washington State.', 'Buildings over 20,000 sq ft', 'https://cos-data.seattle.gov/d/teqw-tu6e'],
+  ['Energize Denver benchmarking', 'Energy use and each building\'s own interim and final targets, about 2,600 buildings.', 'Buildings over 25,000 sq ft', 'https://denvergov.org/energizedenver'],
+  ['DC Building Energy Benchmarking', 'Yearly energy use and ENERGY STAR scores for about 4,400 DC buildings.', 'Private buildings over 25,000 sq ft', 'https://opendata.dc.gov/datasets/DCGIS::building-energy-benchmarking'],
   ['City of Chicago Energy Benchmarking', 'Yearly energy use, floor area, type and ENERGY STAR score for 3,852 buildings, 2014 to 2023.', 'Buildings over 50,000 sq ft', 'https://data.cityofchicago.org/Environment-Sustainable-Development/Chicago-Energy-Benchmarking/xq83-jr8c'],
-  ['ComEd Green Button Connect My Data', 'Billing and 15-minute interval data, updated daily, once you authorize it.', 'Any ComEd customer', 'https://www.comed.com/'],
-  ['Your utility bills', '12 months of use and cost from a PDF or photo.', 'Everyone, including Peoples Gas customers', ''],
+  ['Utility Green Button data (ComEd first)', 'Billing and 15-minute interval data, updated daily, once you authorize it.', 'ComEd customers today', 'https://www.comed.com/'],
+  ['Your utility bills', '12 months of use and cost from a PDF or photo.', 'Everyone, in any city', ''],
   ['ENERGY STAR Portfolio Manager', 'The same data your building files with the City, shared from your account.', 'Buildings that benchmark', 'https://www.energystar.gov/buildings/benchmark'],
   ['A short questionnaire', 'Type, size, age, heating fuel and hours.', 'Everyone', ''],
   ['NREL ComStock and ResStock', 'Modelled energy use by building type, as a benchmark.', 'Any building type', 'https://www.nrel.gov/buildings/comstock'],
@@ -25,7 +30,7 @@ const TECH = [
 export function DataSourcesPage() {
   return (
     <BrandPage>
-      <PageHero art="data" eyebrow="Data sources" title={<>Public data to start. Your data to be sure.</>} lead="The city's benchmarking data gives any large Chicago building a free first look. Bills and utility data you share make the numbers exact, and work for buildings the city does not cover." />
+      <PageHero art="data" eyebrow="Data sources" title={<>Public data to start. Your data to be sure.</>} lead="Six cities' benchmarking data gives 54,000 large buildings a free first look. Bills and utility data you share make the numbers exact, and work for buildings the city does not cover." />
 
       <Section eyebrow="What we use" title="Ranked from most to least precise">
         <div className="overflow-x-auto">
@@ -63,7 +68,7 @@ export function DataSourcesPage() {
 
       <Section eyebrow="Rates and weather" title="What turns energy into dollars">
         <Grid cols={3}>
-          {[['Utility rates', 'Typical ComEd electricity and Peoples Gas commercial rates, replaced by your own rates once you share bills.'], ['Weather', 'Heating and cooling degree days for Chicago, so a cold winter is not mistaken for a leaky building.'], ['Permits', 'City building permits for recent HVAC, envelope or lighting work, which lower the waste we assume for that area.']].map(([t, d]) => (
+          {[['Utility rates', 'Each state\'s average commercial electricity price (EIA) and a typical gas rate for the city, replaced by your own rates once you share bills.'], ['Weather', 'Heating and cooling degree days for Chicago, so a cold winter is not mistaken for a leaky building.'], ['Permits', 'City building permits for recent HVAC, envelope or lighting work, which lower the waste we assume for that area.']].map(([t, d]) => (
             <Cell key={t} {...stampOf(t)} className="min-h-[170px]"><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3">{d}</p></Cell>
           ))}
         </Grid>

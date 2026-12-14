@@ -13,7 +13,7 @@ const n = (v: any) => { const x = parseFloat(String(v ?? '')); return Number.isF
 const KWH = 3.412, THERM = 100;
 
 /* Map each city's published property type to the type keys its law uses. */
-const TYPE: Record<string, (t: string) => string> = {
+export const TYPE: Record<string, (t: string) => string> = {
   nyc: (t) => /multifamily|residence hall|senior/i.test(t) ? 'R-2' : /hotel/i.test(t) ? 'R-1' : /retail|store|supermarket|mall|food sales/i.test(t) ? 'M'
     : /k-12|school|college|education/i.test(t) ? 'E' : /hospital|laboratory|surgical/i.test(t) ? 'H' : /warehouse|storage|parking|distribution/i.test(t) ? 'S'
     : /assisted|nursing|residential care/i.test(t) ? 'I-1' : /worship|entertainment|fitness|museum|library|performing|social|assembly/i.test(t) ? 'A' : /manufactur|industrial/i.test(t) ? 'F' : 'B',

@@ -1,5 +1,7 @@
 import { loadBenchmarking, latestPerBuilding, distanceMeters } from './localBenchmarking';
 export interface BenchmarkingData {
+  city?: string; // 'chicago' | 'nyc' | 'boston' | 'wa' | 'denver' | 'dc'
+  target_eui?: number; target_eui_2?: number; oil_kbtu?: string;
   id: string;
   row_id: string;
   property_name: string;

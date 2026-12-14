@@ -82,8 +82,8 @@ function AppContent() {
       <Route path="/" element={<Layout />}>
         <Route index element={<CalmHome onSelect={handleSelectBuilding} />} />
         <Route path="home" element={<CalmHome onSelect={handleSelectBuilding} />} />
-        <Route path="cinematic" element={<HomePage onSelect={handleSelectBuilding} />} />
-        <Route path="classic" element={<LandingPage onSelect={handleSelectBuilding} />} />
+        <Route path="cinematic" element={<CalmHome onSelect={handleSelectBuilding} />} />
+        <Route path="classic" element={<CalmHome onSelect={handleSelectBuilding} />} />
         <Route path="search" element={<BuildingSearchPage onSelect={handleSelectBuilding} />} />
         <Route path="explorer" element={<ExplorerPage />} />
         <Route path="cities" element={<CitiesHub />} />

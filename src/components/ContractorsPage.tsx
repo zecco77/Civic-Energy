@@ -49,7 +49,7 @@ export function ContractorsPage() {
         'Contractor application for Civic Energy',
         '',
         'Business name: ' + formData.businessName,
-        'City of Chicago license number: ' + formData.licenseNumber,
+        'License number: ' + formData.licenseNumber,
         'Specialties: ' + (formData.specialties.join(', ') || 'not given'),
         'Service area: ' + formData.serviceArea,
         'Typical project size: ' + formData.projectSize,
@@ -70,7 +70,7 @@ export function ContractorsPage() {
   };
 
   const STEPS: [string, string][] = [['Your building is pre-filled', 'Address, size, type and the fix from your plan go into the request for you.'], ['Pick up to three contractors', 'Each one works in the trade your fix needs. Check any license in the City lookup.'], ['Compare the quotes', 'Equipment, labor, permits and the rebates each contractor will file, side by side.']];
-  const WHY: [any, string, string][] = [[MapPin, 'Matched to your building', 'Only contractors in the trade your fix needs: HVAC, lighting, envelope or an energy audit.'], [ShieldCheck, 'License checked', 'An active City of Chicago license and insurance are confirmed before any introduction.'], [Zap, 'Rebates filed for you', 'Every plan lists the ComEd and Peoples Gas rebates, and partners agree to file the paperwork.']];
+  const WHY: [any, string, string][] = [[MapPin, 'Matched to your building', 'Only contractors in the trade your fix needs: HVAC, lighting, envelope or an energy audit.'], [ShieldCheck, 'License checked', 'An active state or city license where the work is, and insurance, confirmed before any introduction.'], [Zap, 'Rebates filed for you', 'Every plan lists the local utility rebates, and partners agree to file the paperwork.']];
   const field = 'w-full bg-[#F6F5EC] border border-primary/10 rounded-xl px-4 py-3 text-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
 
   return (
@@ -83,7 +83,7 @@ export function ContractorsPage() {
           <div className="px-6 md:px-12 pt-24 md:pt-28 pb-14 lg:border-r border-primary/10">
             <Chip a="Contractors" b="License checked" />
             <Words as="h1" text="The right licensed contractor for every fix." className="font-geist text-[38px] md:text-[56px] tracking-[-0.035em] leading-[1.03] mt-7 max-w-xl" />
-            <p className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">Each fix in your plan routes to one trade. Before any introduction, Civic checks an active City of Chicago license, insurance and three references, and lists the ComEd and Peoples Gas rebates that apply.</p>
+            <p className="text-[15px] md:text-base text-primary/60 leading-relaxed mt-6 max-w-md">Each fix in your plan routes to one trade. Before any introduction, Civic checks an active state or city license, insurance and three references, and lists the ComEd and Peoples Gas rebates that apply.</p>
             <div className="flex flex-wrap gap-3 mt-8">
               <button onClick={() => document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' })} className="group inline-flex items-center gap-2.5 rounded-full px-5 py-3 font-geist-mono text-[11px] uppercase tracking-[0.16em] text-white" style={{ background: '#082E29' }}>Find contractors<ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" /></button>
               <button onClick={() => document.getElementById('application-form')?.scrollIntoView({ behavior: 'smooth' })} className="inline-flex items-center rounded-full px-5 py-3 font-geist-mono text-[11px] uppercase tracking-[0.16em] bg-white border border-primary/15 hover:border-primary/40">Join as a contractor</button>
@@ -94,7 +94,7 @@ export function ContractorsPage() {
               <div className="w-full max-w-[320px] rounded-[28px] p-5 border-[1.5px] border-white/80 backdrop-blur-2xl backdrop-saturate-150" style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.9), rgba(255,255,255,0.66))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 24px 60px rgba(8,46,41,0.25)' }}>
                 <p className="font-geist-mono text-[10.5px] uppercase tracking-[0.16em] text-primary/50">Before any introduction</p>
                 <ul className="mt-4 space-y-2.5">
-                  {['Active City of Chicago license', 'Insurance on file', 'Three references', 'Rebates listed for each fix'].map((t) => (
+                  {['Active state or city license', 'Insurance on file', 'Three references', 'Rebates listed for each fix'].map((t) => (
                     <li key={t} className="flex items-center gap-2.5 text-sm"><span className="w-5 h-5 rounded-full grid place-items-center shrink-0" style={{ background: '#C9D1BC' }}><CheckCircle2 className="w-3 h-3" /></span>{t}</li>
                   ))}
                 </ul>
@@ -125,7 +125,7 @@ export function ContractorsPage() {
       <section id="directory" className="scroll-mt-16">
         <Marker n={2} label="Directory" />
         <div className={RAIL}>
-          <Head a="Listed" b="Chicago contractors" title="Contractors by trade." lead="Listings only for now. None is a verified Civic partner yet, so check the license in the City lookup before you hire." />
+          <Head a="Listed" b="Chicago contractors" title="Contractors by trade." lead="Chicago listings for now, with New York, Boston, Seattle, Denver and DC being recruited. None is a verified Civic partner yet, so check the license before you hire." />
           <div className="flex flex-wrap justify-center gap-2 px-6 pb-8">
             {CATEGORIES.map((tab) => (
               <button key={tab} onClick={() => setActiveTab(tab)} className={`rounded-full px-4 py-2 text-sm transition-colors ${activeTab === tab ? 'text-white' : 'bg-white border border-primary/15 hover:border-primary/35'}`} style={activeTab === tab ? { background: '#082E29' } : undefined}>{tab}</button>
@@ -176,7 +176,7 @@ export function ContractorsPage() {
         <div className={RAIL}>
           <div className="grid lg:grid-cols-[1fr_1.1fr] border-b border-primary/10">
             <div className="lg:border-r border-primary/10">
-              <Head a="Join" b="The network" title="Grow your Chicago contracting business." lead="Owners come to you with their building already analyzed and a fix already chosen." center={false}>
+              <Head a="Join" b="The network" title="Grow your contracting business." lead="Owners come to you with their building already analyzed and a fix already chosen." center={false}>
                 <ul className="mt-7 space-y-3">
                   {['Leads arrive with the full building context.', 'No cold outreach. Owners request quotes directly.', 'A referral fee only on completed jobs. Nothing for introductions.'].map((t) => (
                     <li key={t} className="flex gap-3 text-[15px]"><CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" style={{ color: '#FF7500' }} /><span className="text-primary/75">{t}</span></li>
@@ -197,7 +197,7 @@ export function ContractorsPage() {
                 <h3 className="font-geist text-2xl tracking-tight mt-3 mb-6">Apply as a contractor</h3>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div><label className="block text-sm text-primary/70 mb-1">Business name</label><input type="text" name="businessName" value={formData.businessName} onChange={handleInputChange} required className={field} placeholder="e.g. Acme HVAC" /></div>
-                  <div><label className="block text-sm text-primary/70 mb-1">City of Chicago license number</label><input type="text" name="licenseNumber" value={formData.licenseNumber} onChange={handleInputChange} required className={field} placeholder="e.g. 055-123456" /></div>
+                  <div><label className="block text-sm text-primary/70 mb-1">License number (state or city)</label><input type="text" name="licenseNumber" value={formData.licenseNumber} onChange={handleInputChange} required className={field} placeholder="e.g. 055-123456" /></div>
                   <div>
                     <label className="block text-sm text-primary/70 mb-2">Specialties</label>
                     <div className="flex flex-wrap gap-2">

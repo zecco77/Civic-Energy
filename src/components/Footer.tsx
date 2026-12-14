@@ -46,7 +46,7 @@ export function Footer() {
 
         <div className="flex flex-col sm:flex-row gap-2 justify-between px-6 md:px-10 py-7 text-sm text-primary/50">
           <p>© 2026 Civic Energy, Chicago. All rights reserved.</p>
-          <p>Built for Chicago, built for its people.</p>
+          <p>Founded in Chicago. Built for every city with a limit.</p>
         </div>
       </div>
     </footer>

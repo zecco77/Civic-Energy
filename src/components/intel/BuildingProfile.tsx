@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, BarChart, Bar, Legend } from 'recharts';
-import { getBuilding, loadBuildings, Building, fmt, DATASET, DEFAULTS, scenario, suggestedSavingsPct, suggestedCost, FinInputs, LENSES, Lens, lensScore, measuresFor, toCsv, download } from '../../lib/intel';
+import { getBuilding, loadBuildings, Building, fmt, datasetFor, ratesFor, scenario, suggestedSavingsPct, suggestedCost, FinInputs, LENSES, Lens, lensScore, measuresFor, toCsv, download } from '../../lib/intel';
 import { getBuildingPermits, getCookCountyProperty, BuildingPermit, CookCountyProperty } from '../../services/chicagoData';
 import { addRecord, updateRecord, RecordBase } from '../../lib/backend';
 import { AppPage, Panel, Stat, ScorePill, ConfDot, Tag, SmallBtn, inputCls, AddToPortfolio, Toast, useSession, useRecords, openInDashboard, SAMPLE_NOTE, GOOD } from './ui';
@@ -64,7 +64,7 @@ function Lanes({ b }: { b: Building }) {
 }
 
 function Financials({ b }: { b: Building }) {
-  const [i, setI] = useState<FinInputs>({ ...DEFAULTS, savingsPct: suggestedSavingsPct(b), costPerSqFt: suggestedCost(b) });
+  const [i, setI] = useState<FinInputs>({ ...ratesFor(b.city), savingsPct: suggestedSavingsPct(b), costPerSqFt: suggestedCost(b) });
   const r = scenario(b, i);
   const field = (k: keyof FinInputs, label: string, step: number, suffix = '', scale = 1) => (
     <label className="block">
@@ -79,7 +79,7 @@ function Financials({ b }: { b: Building }) {
   if (!b.annualCost) return <Panel title="Financial scenario"><p className="text-sm text-primary/60">This building has no reported fuel use, so there is nothing to model from public data. Upload bills from the dashboard to model it.</p></Panel>;
   return (
     <div className="grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-5">
-      <Panel title="Assumptions" note="Edit any value. Defaults are typical Chicago commercial rates and a mid-range retrofit cost.">
+      <Panel title="Assumptions" note={`Edit any value. Defaults are typical ${b.cityName} commercial rates and a mid-range retrofit cost.`}>
         <div className="grid grid-cols-2 gap-4">
           {field('elecRate', 'Electricity $/kWh', 0.005)}
           {field('gasRate', 'Gas $/therm', 0.05)}
@@ -115,7 +115,7 @@ function Financials({ b }: { b: Building }) {
 }
 
 const TEMPLATES: [string, (b: Building) => [string, string]][] = [
-  ['First note to an owner or manager', (b) => [`${b.name}: what the City's energy data shows`, `Hello,\n\nI looked at the energy data ${b.name} reports to the City of Chicago. In ${b.latestYear} it used ${b.eui ? `${b.eui.toFixed(1)} kBtu per sq ft, against a median of ${b.peerMedian?.toFixed(1)} for ${b.peerGroup.toLowerCase()}` : 'energy that I could not yet compare'}.${b.trendPct != null ? ` Over recent years its use per sq ft changed ${b.trendPct > 0 ? '+' : ''}${b.trendPct.toFixed(1)}% a year.` : ''}\n\nPublic data cannot say why, and it may have a good reason. Would a 20-minute call be useful to see whether there is something worth checking with 12 months of bills?\n\nBest,\n`]],
+  ['First note to an owner or manager', (b) => [`${b.name}: what the City's energy data shows`, `Hello,\n\nI looked at the energy data ${b.name} reports to the city. In ${b.latestYear} it used ${b.eui ? `${b.eui.toFixed(1)} kBtu per sq ft, against a median of ${b.peerMedian?.toFixed(1)} for ${b.peerGroup.toLowerCase()}` : 'energy that I could not yet compare'}.${b.trendPct != null ? ` Over recent years its use per sq ft changed ${b.trendPct > 0 ? '+' : ''}${b.trendPct.toFixed(1)}% a year.` : ''}\n\nPublic data cannot say why, and it may have a good reason. Would a 20-minute call be useful to see whether there is something worth checking with 12 months of bills?\n\nBest,\n`]],
   ['Follow-up after a call', (b) => [`${b.name}: next step`, `Hello,\n\nThank you for the time today. As discussed, the next step for ${b.name} is to confirm the numbers with 12 months of utility bills, so that any estimate rests on the building's real use and rates rather than the City record alone.\n\nBest,\n`]],
 ];
 
@@ -177,26 +177,26 @@ function Activity({ b }: { b: Building }) {
 
 function Sources({ b }: { b: Building }) {
   const [permits, setPermits] = useState<BuildingPermit[] | null>(null);
-  useEffect(() => { getBuildingPermits(b.latest.address, 25).then(setPermits).catch(() => setPermits([])); }, [b.id]);
+  useEffect(() => { if (b.city !== 'chicago') { setPermits([]); return; } getBuildingPermits(b.latest.address, 25).then(setPermits).catch(() => setPermits([])); }, [b.id]);
   return (
     <div className="grid lg:grid-cols-2 gap-5">
       <Panel title="Where every number comes from">
-        <Row k="Energy, area, type" v={<a className="underline" href={DATASET.url} target="_blank" rel="noopener noreferrer">{DATASET.publisher}, {DATASET.name}</a>} note={`${DATASET.cadence} Records for this building: ${b.history.map((h) => h.year).join(', ')}.`} />
+        <Row k="Energy, area, type" v={<a className="underline" href={datasetFor(b.city).url} target="_blank" rel="noopener noreferrer">{datasetFor(b.city).publisher}, {datasetFor(b.city).name}</a>} note={`${datasetFor(b.city).cadence} Records for this building: ${b.history.map((h) => h.year).join(', ')}.`} />
         <Row k="City record IDs" v={<span className="font-geist-mono text-xs">{b.history.map((h) => `${h.year}-${b.id}`).join(' · ')}</span>} />
-        <Row k="Freshness" v={`Latest energy year ${b.latestYear}`} note="The City releases each year's data in the following year." />
-        <Row k="Permits" v={<a className="underline" href="https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu" target="_blank" rel="noopener noreferrer">City of Chicago, Building Permits</a>} note="Live lookup by street address. Updated daily by the City." />
-        <Row k="Spend and savings" v={<>Civic model <Tag tone="modeled">modeled</Tag></>} note="Typical ComEd and Peoples Gas rates. See Methodology." />
+        <Row k="Freshness" v={`Latest energy year ${b.latestYear}`} note="Each city releases a year's data in the following year." />
+        {b.city === 'chicago' && <Row k="Permits" v={<a className="underline" href="https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu" target="_blank" rel="noopener noreferrer">City of Chicago, Building Permits</a>} note="Live lookup by street address. Updated daily by the City." />}
+        <Row k="Spend and savings" v={<>Civic model <Tag tone="modeled">modeled</Tag></>} note={`Typical ${b.cityName} commercial rates. See Methodology.`} />
         <Row k="Opportunity score" v={<Link to="/methodology" className="underline">Civic scoring v1</Link>} note="Five public signals, each shown with its evidence." />
       </Panel>
       <div className="space-y-5">
         <Panel title="Data completeness" right={<span className="font-geist text-xl">{b.completenessPct}%</span>}>
           <ul className="space-y-2">{b.completeness.map((c) => <li key={c.field} className="flex items-start gap-3 text-sm"><span className="mt-0.5 w-4 h-4 rounded-full grid place-items-center text-[10px] text-white shrink-0" style={{ background: c.ok ? GOOD : 'rgba(8,46,41,.25)' }}>{c.ok ? '✓' : '·'}</span><span className="flex-1">{c.field}<span className="block text-xs text-primary/45">{c.note}</span></span></li>)}</ul>
         </Panel>
-        <Panel title="Recent permits at this address" note="Use these to check whether work was already done before assuming an opportunity.">
+        {b.city === 'chicago' && <Panel title="Recent permits at this address" note="Use these to check whether work was already done before assuming an opportunity.">
           {permits === null && <p className="text-sm text-primary/50">Checking City permits…</p>}
           {permits?.length === 0 && <p className="text-sm text-primary/55">No permits found for this address, or the City's service did not answer. Check the permits portal directly before relying on this.</p>}
           <ul className="divide-y divide-primary/5">{permits?.slice(0, 10).map((p, k) => <li key={k} className="py-2 text-sm"><p className="text-xs text-primary/45">{p.issue_date?.slice(0, 10) || 'No date'} · {p.permit_type?.replace('PERMIT - ', '')}{p.reported_cost ? ` · ${fmt.money(+p.reported_cost)}` : ''}</p><p className="line-clamp-2">{p.work_description || 'No description'}</p></li>)}</ul>
-        </Panel>
+        </Panel>}
       </div>
     </div>
   );
@@ -204,14 +204,15 @@ function Sources({ b }: { b: Building }) {
 
 function Property({ b }: { b: Building }) {
   const [parcel, setParcel] = useState<CookCountyProperty | null | undefined>(undefined);
-  useEffect(() => { getCookCountyProperty(b.latest.address).then(setParcel).catch(() => setParcel(null)); }, [b.id]);
+  useEffect(() => { if (b.city !== 'chicago') { setParcel(null); return; } getCookCountyProperty(b.latest.address).then(setParcel).catch(() => setParcel(null)); }, [b.id]);
   return (
     <Panel title="Building identity">
       <Row k="Civic building ID" v={<span className="font-geist-mono">{b.civicId}</span>} note="Canonical ID. Stays the same across years and sources." />
       <Row k="City benchmarking ID" v={<span className="font-geist-mono">{b.id}</span>} />
-      <Row k="Parcel PIN" v={parcel === undefined ? 'Looking up…' : parcel?.pin ? <span className="font-geist-mono">{parcel.pin}</span> : 'Not matched'} note="Matched by address against Cook County records. Check before relying on it." />
-      <Row k="Standardized address" v={`${b.address}, Chicago, IL ${b.zip}`} />
-      <Row k="Community area" v={b.area || 'n/a'} />
+      {b.city === 'chicago' && <Row k="Parcel PIN" v={parcel === undefined ? 'Looking up…' : parcel?.pin ? <span className="font-geist-mono">{parcel.pin}</span> : 'Not matched'} note="Matched by address against Cook County records. Check before relying on it." />}
+      <Row k="Standardized address" v={`${b.address}${b.city === 'chicago' ? ', Chicago, IL' : ''} ${b.zip}`} />
+      <Row k="City" v={b.cityName} />
+      <Row k={b.city === 'chicago' ? 'Community area' : 'Area'} v={b.area || 'n/a'} />
       <Row k="Primary use" v={b.type} />
       <Row k="Gross floor area" v={`${fmt.int(b.sqft)} sq ft`} />
       <Row k="Year built" v={b.yearBuilt ?? 'n/a'} />
@@ -253,7 +254,7 @@ export function BuildingProfile() {
             <div>
               <Eyebrow>{b.civicId} · {b.type}</Eyebrow>
               <h1 className="font-geist text-[34px] md:text-[46px] leading-[1.05] tracking-[-0.025em] mt-2">{b.name}</h1>
-              <p className="text-primary/60 mt-2">{b.address}, Chicago {b.zip} · {b.area} · {fmt.int(b.sqft)} sq ft{b.yearBuilt ? ` · built ${b.yearBuilt}` : ''}</p>
+              <p className="text-primary/60 mt-2">{b.address}{b.city === 'chicago' ? ', Chicago' : ''} {b.zip} · {b.area} · {fmt.int(b.sqft)} sq ft{b.yearBuilt ? ` · built ${b.yearBuilt}` : ''}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <SmallBtn primary onClick={() => openInDashboard(b)}><LayoutDashboard className="w-4 h-4" />Open dashboard</SmallBtn>
@@ -261,7 +262,7 @@ export function BuildingProfile() {
               <SmallBtn to={`/compare?ids=${[b.id, ...similar.map((s) => s.id)].join(',')}`}><Filter className="w-4 h-4" />Compare with peers</SmallBtn>
               <SmallBtn onClick={() => download(`${b.civicId}.csv`, toCsv([b]))}><Download className="w-4 h-4" />CSV</SmallBtn>
               <SmallBtn to={`/report/building/${b.id}`}><FileText className="w-4 h-4" />Data sheet</SmallBtn>
-              <SmallBtn to="/payment"><FileText className="w-4 h-4" />$149 reviewed report</SmallBtn>
+              <SmallBtn to={`/check?city=${b.city === 'wa' ? 'wa' : b.city}`}><FileText className="w-4 h-4" />Check fines</SmallBtn>
             </div>
           </div>
           <div role="tablist" className="flex gap-1 mt-7 overflow-x-auto -mb-6 pb-px">
@@ -339,7 +340,7 @@ export function BuildingProfile() {
             <div className="space-y-5">
               <Panel title="Upgrade categories to investigate"><ul className="space-y-2 text-sm">{b.categories.map((c) => <li key={c} className="flex gap-2"><Check className="w-4 h-4 shrink-0" />{c}</li>)}</ul></Panel>
               <Panel title="Next steps"><ol className="space-y-3 text-sm">{b.nextSteps.map((s, k) => <li key={k} className="flex gap-3"><span className="font-geist-mono text-xs text-primary/40 mt-0.5">0{k + 1}</span>{s}</li>)}</ol></Panel>
-              <Panel title="Incentives"><p className="text-sm text-primary/65">ComEd and Peoples Gas run business efficiency programs, and Illinois offers C-PACE financing. Eligibility depends on the project, so Civic confirms programs when a scope exists. <button onClick={() => openInDashboard(b)} className="underline">See the ranked fixes with rebates in the dashboard.</button></p></Panel>
+              <Panel title="Incentives"><p className="text-sm text-primary/65">The local utilities run business efficiency programs, and most of these cities offer PACE financing. Eligibility depends on the project, so Civic confirms programs when a scope exists. <button onClick={() => openInDashboard(b)} className="underline">See the ranked fixes with rebates in the dashboard.</button></p></Panel>
             </div>
           </div>
         )}

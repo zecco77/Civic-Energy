@@ -1,3 +1,6 @@
+import { cityById, assess, CBuilding, CityId, money } from '../lib/cities';
+import { TYPE } from '../lib/finder';
+import { CITY_NAMES } from '../lib/intel';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -93,7 +96,7 @@ function HistoryChart({ rows, typical, typeLabel }: { rows: { year: string; v: n
       <div className="flex flex-wrap gap-x-5 gap-y-1 mt-2 text-[11px] text-primary/60">
         <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: SAGE }} />Earlier years</span>
         <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: ACCENT }} />Latest year</span>
-        {typical != null && <span className="flex items-center gap-1.5"><i className="w-4 border-t border-dashed" style={{ borderColor: INK }} />Typical Chicago {typeLabel}: {typical.toFixed(0)}</span>}
+        {typical != null && <span className="flex items-center gap-1.5"><i className="w-4 border-t border-dashed" style={{ borderColor: INK }} />Typical {typeLabel}: {typical.toFixed(0)}</span>}
       </div>
     </div>
   );
@@ -109,7 +112,36 @@ function Tip({ text }: { text: string }) {
   );
 }
 
+/* The fine this building faces under its own city's law, from its public data. */
+function ComplianceCard({ building }: { building: BenchmarkingData }) {
+  const id = (building.city || 'chicago') as CityId;
+  const city = cityById(id);
+  if (!city) return null;
+  const n = (v?: string) => { const x = parseFloat(v || ''); return Number.isFinite(x) ? x : 0; };
+  const sqft = n(building.gross_floor_area_buildings_sq_ft);
+  if (!sqft) return null;
+  const cb: CBuilding = { name: building.property_name, city: id, type: (TYPE[id] ? TYPE[id](building.primary_property_type || '') : city.types[0].key), sqft,
+    kwh: n(building.electricity_use_kbtu) / 3.412, therms: n(building.natural_gas_use_kbtu) / 100, oilGal: n(building.oil_kbtu) / 138.5, steamKbtu: n(building.district_steam_use_kbtu),
+    targetEui: building.target_eui, targetEui2: building.target_eui_2, score: n(building.energy_star_score) || undefined };
+  const a = assess(cb);
+  const p = a.periods[1];
+  const known = city.metric === 'emissions' || (city.metric === 'eui' && !!cb.targetEui);
+  return (
+    <div className="rounded-xl border border-black/[0.06] bg-white p-4">
+      <div className="flex items-center justify-between gap-2"><Label>{city.law}</Label><span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: city.metric === 'none' ? 'rgba(8,46,41,.06)' : p.ok ? '#E8EEDF' : '#FFF1E3', color: city.metric === 'none' ? INK : p.ok ? '#355E3B' : '#A34B00' }}>{city.metric === 'none' ? 'Reporting only' : !known ? 'Needs target' : p.ok ? 'Under limit' : 'Over limit'}</span></div>
+      {city.metric === 'none' ? <p className="text-xs text-primary/55 mt-2">{city.name} requires reporting, not improvement. The value here is the energy bill.</p> : known ? (<>
+        <p className="font-geist text-lg mt-1.5" style={{ color: p.fine ? ACCENT : INK }}>{money(p.fine)} a year</p>
+        <p className="text-[11px] text-primary/50">Estimated fine, {p.label}{a.periods[0].fine ? ` (now ${money(a.periods[0].fine)} a year)` : ''}</p>
+      </>) : <p className="text-xs text-primary/55 mt-2">{city.name} sets a target for each building. Enter it in the fine checker to see the fine.</p>}
+      <Link to={`/check?city=${id}`} className="inline-flex mt-3 text-xs underline underline-offset-4">Check with your own numbers</Link>
+    </div>
+  );
+}
+
 export function BuildingDashboard({ building, onBack, preview = false }: { building: BenchmarkingData; onBack: () => void; preview?: boolean }) {
+  const cityId = building.city || 'chicago';
+  const isChi = cityId === 'chicago';
+  const cityLabel = CITY_NAMES[cityId] || 'Chicago';
   const [step, setStep] = useState<Step>('diagnose');
   const [history, setHistory] = useState<BenchmarkingData[]>([]);
   const [peers, setPeers] = useState<{ pct: number | null; n: number; median: number | null }>({ pct: null, n: 0, median: null });
@@ -130,7 +162,7 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
     loadBenchmarking().then((rows) => {
       const latest = latestPerBuilding(rows);
       const type = building.primary_property_type;
-      const arr = latest.filter((b) => b.primary_property_type === type && num(b.site_eui_kbtu_sq_ft) > 0).map((b) => num(b.site_eui_kbtu_sq_ft)).sort((a, b) => a - b);
+      const arr = latest.filter((b) => (b.city || 'chicago') === cityId && b.primary_property_type === type && num(b.site_eui_kbtu_sq_ft) > 0).map((b) => num(b.site_eui_kbtu_sq_ft)).sort((a, b) => a - b);
       const e = num(building.site_eui_kbtu_sq_ft);
       if (!arr.length || !(e > 0)) { setPeers({ pct: null, n: arr.length, median: arr.length ? arr[Math.floor(arr.length / 2)] : null }); return; }
       const below = arr.filter((v) => v < e).length;
@@ -158,11 +190,11 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
   const actions: (Action & { save: number; cost: number; net: number })[] = useMemo(() => {
     const d = f.diagnostics;
     const list: Action[] = [
-      { key: 'lighting', title: 'LED lighting and sensors', plain: 'Swap old lights for LEDs and add sensors so lights switch off in empty spaces.', icon: Lightbulb, share: d.lighting, payback: 2.5, category: 'Lighting and Controls', rebate: 'ComEd lighting incentives' },
-      { key: 'hvac', title: 'Tune up heating and cooling', plain: 'Optimize boilers, rooftop units and schedules so equipment only runs when people need it.', icon: Flame, share: d.hvac, payback: 3.5, category: 'HVAC Upgrades', rebate: 'ComEd HVAC incentives, Peoples Gas rebates' },
-      { key: 'envelope', title: 'Seal air leaks and insulate', plain: 'Seal gaps around windows, doors and the roof so warm air stays inside in winter.', icon: Wind, share: d.envelope, payback: 5, category: 'Building Envelope', rebate: 'Peoples Gas rebates' },
+      { key: 'lighting', title: 'LED lighting and sensors', plain: 'Swap old lights for LEDs and add sensors so lights switch off in empty spaces.', icon: Lightbulb, share: d.lighting, payback: 2.5, category: 'Lighting and Controls', rebate: isChi ? 'ComEd lighting incentives' : 'Local utility lighting incentives' },
+      { key: 'hvac', title: 'Tune up heating and cooling', plain: 'Optimize boilers, rooftop units and schedules so equipment only runs when people need it.', icon: Flame, share: d.hvac, payback: 3.5, category: 'HVAC Upgrades', rebate: isChi ? 'ComEd HVAC incentives, Peoples Gas rebates' : 'Local utility HVAC incentives' },
+      { key: 'envelope', title: 'Seal air leaks and insulate', plain: 'Seal gaps around windows, doors and the roof so warm air stays inside in winter.', icon: Wind, share: d.envelope, payback: 5, category: 'Building Envelope', rebate: isChi ? 'Peoples Gas rebates' : 'Local gas utility rebates' },
       { key: 'controls', title: 'Smarter building controls', plain: 'Controls that trim peak-demand charges and keep equipment on a schedule.', icon: Gauge, share: d.peakDemand, payback: 3, category: 'Energy Auditors', rebate: 'Start with a retro-commissioning study' },
-      { key: 'plug', title: 'Switch off equipment left on', plain: 'Timers and smart power strips for equipment that runs all night.', icon: Plug, share: d.plugLoad, payback: 1.5, category: 'Lighting and Controls', rebate: 'ComEd small business offerings' },
+      { key: 'plug', title: 'Switch off equipment left on', plain: 'Timers and smart power strips for equipment that runs all night.', icon: Plug, share: d.plugLoad, payback: 1.5, category: 'Lighting and Controls', rebate: isChi ? 'ComEd small business offerings' : 'Local utility business programs' },
     ];
     return list.filter((a) => a.share > 1).map((a) => { const save = a.share * 0.8; const net = save * a.payback; return { ...a, save, net, cost: net / 0.75 }; }).sort((a, b) => a.payback - b.payback);
   }, [f]);
@@ -179,9 +211,9 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
   const share = () => setQuote({
     shareOnly: true, title: 'Share this report', subject: `Energy report: ${name}`,
     text: [`Energy report for ${name} (${building.address})`, '', `Yearly energy spend: about ${fmt(f.totalAnnualCost)}`, `Likely waste: about ${fmt(f.savingsPotential)} a year`,
-      peers.pct != null ? `Uses more energy than ${Math.round(peers.pct * 100)}% of ${peers.n} similar ${building.primary_property_type || ''} buildings in Chicago` : '',
+      peers.pct != null ? `Uses more energy than ${Math.round(peers.pct * 100)}% of ${peers.n} similar ${building.primary_property_type || ''} buildings in ${cityLabel}` : '',
       '', 'Fix first:', ...actions.slice(0, 3).map((a, i) => `${i + 1}. ${a.title}: saves about ${fmt(a.save)} a year, pays back in about ${a.payback} years`),
-      '', 'Estimates from City of Chicago benchmarking data, by Civic Energy.'].filter((l) => l !== '').join('\n'),
+      '', `Estimates from ${cityLabel} public benchmarking data, by Civic Energy.`].filter((l) => l !== '').join('\n'),
   });
 
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -249,14 +281,14 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
                       <p className="text-sm text-primary/55 mt-2">That's about {fmt(f.savingsPotential / 12)} a month, or {fmt(f.savingsPotential / 365)} every day.</p>
                     </div>
                     <div className="grid grid-cols-2 @[520px]:grid-cols-4 gap-2.5">
-                      <Card className="p-4 flex flex-col gap-0"><Label>Spend<Tip text="Estimated from the building's reported electricity and gas use at typical ComEd and Peoples Gas rates." /></Label><p className="font-geist text-[24px] @[760px]:text-[28px] leading-none tabular-nums mt-2.5" title={fmt(f.totalAnnualCost)}>{short(f.totalAnnualCost)}</p><p className="text-[11px] text-primary/50 mt-2.5">${(f.totalAnnualCost / Math.max(1, num(building.gross_floor_area_buildings_sq_ft) || 1)).toFixed(2)} per sq ft</p></Card>
+                      <Card className="p-4 flex flex-col gap-0"><Label>Spend<Tip text="Estimated from the building's reported electricity and gas use at typical commercial rates for this city." /></Label><p className="font-geist text-[24px] @[760px]:text-[28px] leading-none tabular-nums mt-2.5" title={fmt(f.totalAnnualCost)}>{short(f.totalAnnualCost)}</p><p className="text-[11px] text-primary/50 mt-2.5">${(f.totalAnnualCost / Math.max(1, num(building.gross_floor_area_buildings_sq_ft) || 1)).toFixed(2)} per sq ft</p></Card>
                       <Card className="p-4 flex flex-col gap-0"><Label>Waste<Tip text="Energy this building likely uses beyond an efficient building of its type. Shown as a range because it is an estimate." /></Label><p className="font-geist text-[24px] @[760px]:text-[28px] leading-none tabular-nums mt-2.5" style={{ color: ACCENT }} title={fmt(f.savingsPotential)}>{short(f.savingsPotential)}</p><p className="text-[11px] text-primary/50 mt-2.5 tabular-nums">{short(f.savingsPotential * 0.87)} to {short(f.savingsPotential * 1.15)}</p></Card>
                       <Card className="p-4 flex flex-col gap-0"><Label>ENERGY STAR<Tip text="A 1 to 100 rating from the EPA. 50 is typical, 75 or higher is efficient." /></Label><p className="font-geist text-[24px] @[760px]:text-[28px] leading-none tabular-nums mt-2.5">{isNaN(score) ? 'Not rated' : <>{score}<span className="text-sm text-primary/40"> / 100</span></>}</p>
                         {!isNaN(score) && <div className="mt-3 h-1 rounded-full bg-primary/[0.08] relative"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${score}%`, background: score >= 75 ? GOOD : score >= 50 ? INK : ACCENT }} /><span className="absolute -top-1 w-px h-3 bg-primary/50" style={{ left: '75%' }} /></div>}
                         <p className="text-[11px] text-primary/50 mt-2">Target 75+</p></Card>
-                      <Card className="p-4 flex flex-col gap-0"><Label>Vs peers<Tip text="Energy use per square foot compared with every Chicago building of the same type in the city data." /></Label>
+                      <Card className="p-4 flex flex-col gap-0"><Label>Vs peers<Tip text="Energy use per square foot compared with every building of the same type in this city's data." /></Label>
                         <p className="font-geist text-[24px] @[760px]:text-[28px] leading-none tabular-nums mt-2.5" style={{ color: peers.pct != null && peers.pct > 0.5 ? ACCENT : peers.pct != null ? GOOD : undefined }}>{peers.pct == null ? '...' : `${Math.round((peers.pct > 0.5 ? peers.pct : 1 - peers.pct) * 100)}%`}</p>
-                        <p className="text-[11px] text-primary/50 mt-2.5 leading-snug">{peers.pct == null ? 'Loading city data' : `${peers.pct > 0.5 ? 'More' : 'Less'} energy than ${peers.n.toLocaleString()} Chicago ${(building.primary_property_type || 'building').toLowerCase()}s`}</p></Card>
+                        <p className="text-[11px] text-primary/50 mt-2.5 leading-snug">{peers.pct == null ? 'Loading city data' : `${peers.pct > 0.5 ? 'More' : 'Less'} energy than ${peers.n.toLocaleString()} ${(building.primary_property_type || 'building').toLowerCase()}s`}</p></Card>
                     </div>
 
                     <div className="grid @[760px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3 [&>*]:min-w-0">
@@ -267,10 +299,10 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
                         ) : (
                           <div className="mt-4">
                             <div className="flex items-end gap-1.5 h-40">{months.map((m, i) => { const k = [1.25, 1.2, 1.0, 0.8, 0.75, 0.95, 1.15, 1.15, 0.9, 0.8, 1.0, 1.2][i]; return <div key={m} className="flex-1 flex flex-col items-center justify-end h-full"><div className="w-full rounded-t" style={{ height: `${k * 60}%`, background: SAGE }} /><span className="text-[10px] text-primary/50 mt-1">{m[0]}</span></div>; })}</div>
-                            <p className="text-[11px] text-primary/50 mt-2">Only one year in the city data, so this shows a typical Chicago seasonal pattern for about {fmt(f.totalAnnualCost / 12)} a month. Upload bills for your real months.</p>
+                            <p className="text-[11px] text-primary/50 mt-2">Only one year in the city data, so this shows a typical seasonal pattern for about {fmt(f.totalAnnualCost / 12)} a month. Upload bills for your real months.</p>
                           </div>
                         )}
-                        <p className="text-[11px] text-primary/45 mt-3">Energy per square foot as reported to the City of Chicago. Lower is better.</p>
+                        <p className="text-[11px] text-primary/45 mt-3">Energy per square foot as reported to the city. Lower is better.</p>
                       </Card>
                       <Card className="p-5">
                         <Label>Where the waste goes</Label>
@@ -349,14 +381,14 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
                 {step === 'fix' && (preview || session) && (
                   <div className="space-y-4">
                     <div>
-                      <p className="font-geist text-[22px] sm:text-[26px] leading-[1.25] tracking-[-0.01em] max-w-2xl">Get quotes from Chicago contractors for each fix in your plan.</p>
-                      <p className="text-sm text-primary/55 mt-2"><ShieldCheck className="w-4 h-4 inline -mt-0.5 mr-1" style={{ color: GOOD }} />Always confirm an active license in the <a href={LICENSE_LOOKUP_URL} target="_blank" rel="noopener noreferrer" className="underline">City of Chicago lookup</a> before hiring.</p>
+                      <p className="font-geist text-[22px] sm:text-[26px] leading-[1.25] tracking-[-0.01em] max-w-2xl">Get contractor quotes for each fix in your plan.</p>
+                      {isChi ? <p className="text-sm text-primary/55 mt-2"><ShieldCheck className="w-4 h-4 inline -mt-0.5 mr-1" style={{ color: GOOD }} />Always confirm an active license in the <a href={LICENSE_LOOKUP_URL} target="_blank" rel="noopener noreferrer" className="underline">City of Chicago lookup</a> before hiring.</p> : <p className="text-sm text-primary/55 mt-2"><ShieldCheck className="w-4 h-4 inline -mt-0.5 mr-1" style={{ color: GOOD }} />Civic is recruiting licensed contractors in {cityLabel}. Send a request and we match local firms; always confirm an active state or city license before hiring.</p>}
                     </div>
                     {Object.values((sel.length ? sel : actions.slice(0, 2)).reduce((g: Record<string, typeof sel>, a) => { (g[a.category] ||= []).push(a); return g; }, {})).map((group) => {
                       const cat = group[0].category;
                       const title = group.map((a) => a.title).join(' + ');
                       const save = group.reduce((t, a) => t + a.save, 0), net = group.reduce((t, a) => t + a.net, 0);
-                      const list = CONTRACTOR_DIRECTORY.filter((c) => c.category === cat).slice(0, 3);
+                      const list = isChi ? CONTRACTOR_DIRECTORY.filter((c) => c.category === cat).slice(0, 3) : [];
                       return (
                         <Card key={cat} className="p-5">
                           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -421,12 +453,13 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
               const spend = f.totalAnnualCost || 0;
               const fit = spend >= 100000 ? 'portfolio' : 'check';
               const opts: [string, string, string, string, string, string, string][] = [
-                ['check', 'Fine checker', 'Free', '', 'Chicago reports only today. See what this building would owe under New York, Boston or Denver rules, or check one in those cities.', '/check?city=chicago', 'Check fines'],
+                ['check', 'Fine checker', 'Free', '', isChi ? 'Chicago requires reporting only today. See what a building would owe under New York, Boston or Denver rules.' : `What this building owes under ${cityLabel}'s law, this period and next.`, `/check?city=${cityId}`, 'Check fines'],
                 ['portfolio', 'Compliance platform', '$1,800 a year', '', 'Per building: limits, gaps, fines, plans and board reports for every building you manage, across 7 cities.', '/compliance', 'Open compliance'],
                 ['fix', 'Upgrades', 'No fee to you', '', 'Licensed contractors quote each fix. They pay Civic 2% on completed projects; owners never pay for introductions.', '/contractors', 'Get quotes'],
               ];
               return (
                 <div className="space-y-3">
+                  <ComplianceCard building={building} />
                   <div className="flex items-baseline justify-between gap-2"><Label>Your options</Label>{spend > 0 && <span className="text-[11px] text-primary/50">Spends about {fmt(spend)} a year</span>}</div>
                   {opts.map(([k, t, price, was, d, to, cta]) => {
                     const best = k === fit;
@@ -451,7 +484,7 @@ export function BuildingDashboard({ building, onBack, preview = false }: { build
                 </div>
               );
             })()}
-            <p className="text-[11px] text-primary/45">Figures are estimates from City of Chicago Energy Benchmarking data and typical ComEd and Peoples Gas rates. <Link to="/methodology" className="underline">How we estimate</Link>.</p>
+            <p className="text-[11px] text-primary/45">Figures are estimates from {cityLabel} public benchmarking data and typical commercial energy rates for the city. <Link to="/methodology" className="underline">How we estimate</Link>.</p>
           </aside>
         </div>
       </div>

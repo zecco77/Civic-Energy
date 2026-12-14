@@ -5,7 +5,7 @@ import { BrandPage, PageHero, Section, Grid, Cell, ClosingCTA, Eyebrow, Btn, INK
    own public pages (checked December 2026). Where Civic fits is our interpretation, and says so. */
 
 const FREE: [string, string, string, string][] = [
-  ['ENERGY STAR Portfolio Manager', 'EPA', 'The free tool owners use to track energy, water and emissions and to report to the City of Chicago. It has a free web services API. EPA describes the ENERGY STAR score as a screening tool that does not by itself explain why a building performs as it does.', 'Civic reads what owners report through it, and adds the why, the money and the next step. We build on it, not against it.'],
+  ['ENERGY STAR Portfolio Manager', 'EPA', 'The free tool owners use to track energy, water and emissions and to report to their city. It has a free web services API. EPA describes the ENERGY STAR score as a screening tool that does not by itself explain why a building performs as it does.', 'Civic reads what owners report through it, and adds the why, the money and the next step. We build on it, not against it.'],
   ['DOE Building Performance Database', 'Department of Energy, Berkeley Lab', 'A large, anonymized national database of measured building energy use, for peer comparisons, with an API available on request.', 'Civic works on named, local buildings: one Chicago address, its City history, permits and parcel, in a workflow.'],
   ['DOE SEED Platform', 'Department of Energy, open source', 'A free, open-source platform that public agencies and other organizations use to combine, clean and manage building data from many sources, often for benchmarking programs.', 'SEED is infrastructure for running a program. Civic is a commercial tool for finding and winning projects.'],
   ['BETTER', 'Berkeley Lab', 'A free tool that uses 12 months of a building\'s energy use and costs to benchmark it, estimate savings and recommend efficiency measures without a site visit.', 'BETTER starts once you have a building\'s bills. Civic helps you decide which buildings to get bills from, then keeps the work moving.'],
@@ -32,7 +32,7 @@ const MOATS: [string, 'Live' | 'Building' | 'Ambition', string][] = [
 export function WhyCivicPage() {
   return (
     <BrandPage>
-      <PageHero art="data" eyebrow="Why Civic" title={<>The data is public. The decision is not.</>} lead="Anyone can download Chicago's benchmarking data. Turning it into a short list of buildings worth fixing, a number an owner trusts, and a project that gets done and verified is the hard part. That is what Civic sells." />
+      <PageHero art="data" eyebrow="Why Civic" title={<>The data is public. The decision is not.</>} lead="Anyone can download a city's benchmarking data. Turning it into a short list of buildings worth fixing, a number an owner trusts, and a project that gets done and verified is the hard part. That is what Civic sells." />
 
       <Section eyebrow="The short answer" title="What you pay for is not the data">
         <Grid cols={4}>

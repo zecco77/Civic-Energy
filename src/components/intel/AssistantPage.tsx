@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { loadBuildings, Building, fmt, DEFAULTS, scenario, suggestedSavingsPct, suggestedCost } from '../../lib/intel';
+import { loadBuildings, Building, fmt, ratesFor, scenario, suggestedSavingsPct, suggestedCost } from '../../lib/intel';
 import { listRecords } from '../../lib/backend';
 import { AppPage, AppHeader, Panel, ScorePill, ConfDot, Tag, useSession } from './ui';
 import { Send, Sparkles } from '../../icons';
@@ -47,7 +47,7 @@ function scope(all: Building[], t: string, areas: string[]) {
   if (tw) { rows = rows.filter((b) => b.type.toLowerCase().includes(tw[1].toLowerCase().split(' ')[0].toLowerCase())); notes.push(tw[1]); }
   const big = t.match(/over\s+([\d,.]+)\s*(k|m)?\s*(sq|square)/);
   if (big) { const n = parseFloat(big[1].replace(/,/g, '')) * (big[2] === 'k' ? 1e3 : big[2] === 'm' ? 1e6 : 1); rows = rows.filter((b) => b.sqft > n); notes.push(`over ${fmt.int(n)} sq ft`); }
-  return { rows, where: notes.length ? notes.join(', ') : 'all of Chicago' };
+  return { rows, where: notes.length ? notes.join(', ') : 'all cities' };
 }
 
 const C = {
@@ -76,8 +76,8 @@ async function answer(q: string, all: Building[], areas: string[], signedIn: boo
   if (/financ|payback|npv|roi|scenario/.test(t)) {
     const [b] = findBuildings(all, q);
     if (!b) return { q, text: 'Which building? Give its name, address or six-digit City ID.', rows: [], cols: [], how: '' };
-    const r = scenario(b, { ...DEFAULTS, savingsPct: suggestedSavingsPct(b), costPerSqFt: suggestedCost(b) });
-    return { q, text: b.annualCost ? `Modeled at typical rates, ${b.name} spends about ${fmt.money(r.cost)} a year. Saving ${suggestedSavingsPct(b)}% (closing the gap to the peer median) is about ${fmt.money(r.savings)} a year. At $${suggestedCost(b).toFixed(2)}/sq ft and ${DEFAULTS.incentivePct}% incentives, the net cost is ${fmt.money(r.net)}, a ${fmt.one(r.payback)}-year payback and a ${DEFAULTS.years}-year NPV of ${fmt.money(r.npv)}. These are assumptions, not quotes.` : `${b.name} has no reported fuel use, so there is nothing to model.`, rows: [b], cols: [C.name, C.spend, C.score], how: 'Civic financial model with default assumptions. Edit them in the Financials tab.', link: [`/building/${b.id}?tab=financials`, 'Change the assumptions'] };
+    const r = scenario(b, { ...ratesFor(b.city), savingsPct: suggestedSavingsPct(b), costPerSqFt: suggestedCost(b) });
+    return { q, text: b.annualCost ? `Modeled at typical rates, ${b.name} spends about ${fmt.money(r.cost)} a year. Saving ${suggestedSavingsPct(b)}% (closing the gap to the peer median) is about ${fmt.money(r.savings)} a year. At $${suggestedCost(b).toFixed(2)}/sq ft and ${ratesFor(b.city).incentivePct}% incentives, the net cost is ${fmt.money(r.net)}, a ${fmt.one(r.payback)}-year payback and a ${ratesFor(b.city).years}-year NPV of ${fmt.money(r.npv)}. These are assumptions, not quotes.` : `${b.name} has no reported fuel use, so there is nothing to model.`, rows: [b], cols: [C.name, C.spend, C.score], how: 'Civic financial model with default assumptions. Edit them in the Financials tab.', link: [`/building/${b.id}?tab=financials`, 'Change the assumptions'] };
   }
   if (/declin|worse|worsen|rising|increas|getting worse/.test(t)) {
     const s = scope(all, t, areas);
@@ -102,7 +102,7 @@ async function answer(q: string, all: Building[], areas: string[], signedIn: boo
   const s = scope(all, t, areas);
   const rows = [...s.rows].sort((a, b) => b.score - a.score);
   const hi = rows.filter((b) => b.score >= 60).length;
-  return { q, text: `Of ${s.rows.length.toLocaleString()} buildings with energy data in ${s.where}, ${hi} score 60 or more. The ten strongest opportunities are below. A high score means worth investigating, not a guaranteed retrofit.`, rows: rows.slice(0, 10), cols: [C.name, C.score, C.eui, C.spend, C.conf], how: 'Ranked by Civic opportunity score.', link: [`/explorer?min=60${s.where !== 'all of Chicago' ? `&q=${encodeURIComponent(s.where.split(', ')[0])}` : ''}`, 'See all in the explorer'] };
+  return { q, text: `Of ${s.rows.length.toLocaleString()} buildings with energy data in ${s.where}, ${hi} score 60 or more. The ten strongest opportunities are below. A high score means worth investigating, not a guaranteed retrofit.`, rows: rows.slice(0, 10), cols: [C.name, C.score, C.eui, C.spend, C.conf], how: 'Ranked by Civic opportunity score.', link: [`/explorer?min=60${s.where !== 'all cities' ? `&q=${encodeURIComponent(s.where.split(', ')[0])}` : ''}`, 'See all in the explorer'] };
 }
 
 let sampler: any;
@@ -118,11 +118,11 @@ async function summarize(a: Answer): Promise<string | null> {
   const s = await getSampler();
   if (!s || !a.rows.length) return null;
   const recs = a.rows.slice(0, 10).map((b) => ({ name: b.name, address: b.address, type: b.type, sqft: Math.round(b.sqft), site_eui: b.eui && +b.eui.toFixed(1), peer_median_eui: b.peerMedian && +b.peerMedian.toFixed(1), peer_percentile: b.percentile, trend_pct_per_year: b.trendPct && +b.trendPct.toFixed(1), energy_star: b.star, opportunity_score: b.score, confidence: b.confidence, modeled_annual_cost_usd: b.annualCost && Math.round(b.annualCost), data_completeness_pct: b.completenessPct }));
-  const prompt = `You are Civic Energy's building intelligence assistant. Answer the user's question in 2 to 4 plain sentences using ONLY the records below, which come from the City of Chicago Energy Benchmarking dataset and Civic's model. Name buildings and quote numbers exactly as given. Do not add any number, fact or building that is not in the records. Say what is uncertain (costs are modeled at typical rates; a high score means worth investigating, not proof). Do not use em dashes.\n\nQuestion: ${a.q}\n\nRecords:\n${JSON.stringify(recs)}\n\nReturn JSON: {"summary": "..."}`;
+  const prompt = `You are Civic Energy's building intelligence assistant. Answer the user's question in 2 to 4 plain sentences using ONLY the records below, which come from city energy benchmarking data (Chicago, New York, Boston, Seattle, Denver and Washington DC)set and Civic's model. Name buildings and quote numbers exactly as given. Do not add any number, fact or building that is not in the records. Say what is uncertain (costs are modeled at typical rates; a high score means worth investigating, not proof). Do not use em dashes.\n\nQuestion: ${a.q}\n\nRecords:\n${JSON.stringify(recs)}\n\nReturn JSON: {"summary": "..."}`;
   try { const r = await s.json(prompt, { modelTier: 'default' }); const t = String(r?.summary || '').replace(/—/g, ', ').trim(); return t || null; } catch { return null; }
 }
 
-const EXAMPLES = ['Which Chicago buildings have the strongest opportunities?', 'Top office opportunities in the Loop', 'Which hospitals have declining performance?', 'Explain the score for 233 S Wacker', 'Identify missing information in Near North Side', 'Payback for Merchandise Mart', 'Generate a portfolio assessment'];
+const EXAMPLES = ['Which New York buildings have the strongest opportunities?', 'Top office opportunities in the Loop', 'Which hospitals have declining performance?', 'Explain the score for 233 S Wacker', 'Identify missing information in Near North Side', 'Payback for Merchandise Mart', 'Generate a portfolio assessment'];
 
 export function AssistantPage() {
   const session = useSession();

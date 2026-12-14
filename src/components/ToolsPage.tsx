@@ -6,18 +6,19 @@ import { fmt } from '../lib/intel';
 
 export function ToolsHub() {
   const tools: [string, string, string, string, string][] = [
-    ['Chicago building explorer', '/explorer', 'Filter, map and export 3,852 benchmarked buildings with opportunity scores.', 'Search', 'Explorer'],
+    ['Fine checker', '/check', 'What a building owes under any of seven city laws, this period and next.', 'Gauge', 'Fine checker'],
+    ['Building explorer', '/explorer', 'Filter, map and export 54,000 benchmarked buildings in six cities with opportunity scores.', 'Search', 'Explorer'],
     ['Building opportunity snapshot', '/search', 'Any building\'s spend, waste and peer position in seconds.', 'Gauge', 'Snapshot'],
     ['Building comparison', '/compare', 'Up to four buildings side by side, with history.', 'Scale', 'Compare'],
     ['Retrofit ROI calculator', '/tools/roi', 'Payback, NPV and ROI for any project, with your own numbers.', 'Calculator', 'ROI'],
-    ['Benchmarking checklist', '/tools/benchmarking-checklist', 'The City of Chicago\'s yearly steps, in order, with official links.', 'ClipboardCheck', 'Checklist'],
+    ['Chicago benchmarking checklist', '/tools/benchmarking-checklist', 'The City of Chicago\'s yearly steps, in order, with official links.', 'ClipboardCheck', 'Checklist'],
     ['Data completeness check', '/explorer', 'Every building profile lists which key data is present or missing.', 'Database', 'Data'],
     ['Civic assistant', '/assistant', 'Ask questions of the building data. Answers show their records.', 'MessageSquare', 'Assistant'],
     ['Sample portfolio report', '/portfolios', 'Save a few buildings to a portfolio and print the report.', 'FileText', 'Report'],
   ];
   return (
     <BrandPage>
-      <PageHero art="careers" eyebrow="Free tools" title={<>Useful on day one. No sales call.</>} lead="Free tools built on public Chicago building data. Most work without an account. Saving portfolios, searches and the pipeline needs a free account." />
+      <PageHero art="careers" eyebrow="Free tools" title={<>Useful on day one. No sales call.</>} lead="Free tools built on six cities' public building data and seven building performance laws. Most work without an account. Saving portfolios, searches and the pipeline needs a free account." />
       <Section>
         <Grid cols={4}>{tools.map(([t, to, d, st, lb], k) => <Cell key={t} stamp={st} label={lb} tone={k % 2 ? 'green' : 'orange'} className="min-h-[300px] flex flex-col"><p className="font-geist text-xl">{t}</p><p className="text-sm text-primary/65 mt-3 flex-1">{d}</p><Link to={to} className="mt-4 text-sm underline">Open</Link></Cell>)}</Grid>
       </Section>
@@ -68,7 +69,7 @@ export function RoiCalculator() {
           </div>
         </div>
       </Section>
-      <ClosingCTA title="Run it on a real building" lead="Every benchmarked Chicago building has a financial scenario built from its reported energy use." />
+      <ClosingCTA title="Run it on a real building" lead="Every benchmarked building in six cities has a financial scenario built from its reported energy use." />
     </BrandPage>
   );
 }

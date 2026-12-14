@@ -72,7 +72,7 @@ async function fromPdf(file: File): Promise<{ text: string; images: Blob[] }> {
 }
 
 /* ---------- the question ---------- */
-const PROMPT = `You read US utility bills for buildings in Chicago (ComEd electricity; Peoples Gas, North Shore Gas or Nicor gas; sometimes other suppliers).
+const PROMPT = `You read US utility bills for buildings in any US city (for example ComEd, Con Edison, Eversource, Xcel, Pepco, Seattle City Light, Peoples Gas, National Grid; sometimes other suppliers).
 Return ONLY JSON, no prose, in this exact shape:
 {"isBill": boolean, "bills": [{"provider": string, "periodEnd": "YYYY-MM-DD", "periodStart": "YYYY-MM-DD" | null, "totalCost": number, "usage": number, "unit": "kWh" | "therms", "peakKw": number | null, "accountLast4": string | null}], "note": string | null}
 

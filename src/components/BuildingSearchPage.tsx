@@ -8,8 +8,8 @@ interface BuildingSearchPageProps {
 }
 
 const LOADING_MESSAGES = [
-  "Pulling Chicago benchmarking data...",
-  "Calculating ComEd rates...",
+  "Searching six cities' benchmarking data...",
+  "Applying local energy rates...",
   "Comparing to similar buildings...",
   "Building your financial summary..."
 ];
@@ -79,7 +79,7 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
             What is your building losing?
           </h1>
           <p className="text-xl text-primary/60 max-w-2xl mx-auto leading-relaxed">
-            Search any of the 3,852 Chicago buildings in the city's benchmarking data for free insights: yearly waste, how it compares with similar buildings, and what to fix first.
+            Search 54,000 buildings in Chicago, New York, Boston, Seattle, Denver and Washington DC for free insights: the fine under the city's law, how it compares with similar buildings, and what to fix first.
           </p>
         </div>
 
@@ -90,7 +90,7 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Enter a Chicago building address (e.g., Franklin Center)"
+              placeholder="Building name or address (e.g., 1155 Avenue of the Americas)"
               className="w-full pl-14 pr-36 py-5 bg-white border border-black/5 rounded-2xl text-lg text-primary placeholder-primary/40 focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary/50 transition-all shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
             />
             <button
@@ -113,9 +113,11 @@ export function BuildingSearchPage({ onSelect }: BuildingSearchPageProps) {
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-primary/50 mt-6">
           <span>Try:</span>
-          <button type="button" onClick={() => handleSuggestionClick('Franklin Center')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Franklin Center</button>
-          <button type="button" onClick={() => handleSuggestionClick('111 S Wacker')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">111 S Wacker</button>
           <button type="button" onClick={() => handleSuggestionClick('Willis Tower')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Willis Tower</button>
+          <button type="button" onClick={() => handleSuggestionClick('Chrysler Building')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Chrysler Building</button>
+          <button type="button" onClick={() => handleSuggestionClick('Space Needle')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Space Needle</button>
+          <button type="button" onClick={() => handleSuggestionClick('Republic Plaza')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Republic Plaza</button>
+          <button type="button" onClick={() => handleSuggestionClick('Watergate 600')} className="hover:text-primary transition-colors underline decoration-black/20 underline-offset-4">Watergate 600</button>
         </div>
 
         {/* Results Dropdown */}

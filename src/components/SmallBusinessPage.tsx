@@ -132,7 +132,7 @@ export function SmallBusinessPage() {
                 <input id="sb-gas" type="number" min={0} className={inputCls} value={gas || ''} onChange={(e) => setGas(+e.target.value)} />
               </div>
             </div>
-            <p className="text-xs text-primary/50">Use the average of your last 12 ComEd and gas bills. Nothing you enter leaves this page.</p>
+            <p className="text-xs text-primary/50">Use the average of your last 12 electric and gas bills. Nothing you enter leaves this page.</p>
           </div>
 
           <div className="bg-primary text-white rounded-3xl p-6 md:p-8 flex flex-col">
@@ -167,7 +167,7 @@ export function SmallBusinessPage() {
       <section className="py-16 bg-white border-y border-black/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-semibold tracking-tight mb-2">Claim the free help first</h2>
-          <p className="text-primary/60 mb-8 max-w-2xl">These Chicago programs cost nothing to use. Book them before you pay for any work; Civic covers what they don't.</p>
+          <p className="text-primary/60 mb-8 max-w-2xl">In Chicago, these programs cost nothing to use (other cities have similar utility programs; ask your electric and gas utility). Book them before you pay for any work; Civic covers what they don't.</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {PROGRAMS[kind].map((p) => (
               <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer" className="bg-bg rounded-3xl p-6 border border-black/5 hover:border-primary/30 transition-colors flex flex-col">

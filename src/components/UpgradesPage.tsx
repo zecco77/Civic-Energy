@@ -12,7 +12,7 @@ const ABOUT: Record<string, { what: string; fixes: string[] }> = {
   controls: { what: 'Schedules, setpoints and sequences drift. Retro-commissioning finds and fixes that drift, usually with no new equipment.', fixes: ['Retro-commissioning', 'Schedule and setpoint resets', 'Building automation tune-up'] },
   lighting: { what: 'Lighting is one of the largest electric uses in commercial buildings, and one of the fastest paybacks.', fixes: ['LED lighting and controls', 'Occupancy and daylight sensors', 'After-hours plug load controls'] },
   hvac: { what: 'Fans and pumps often run at full speed whatever the load. Variable-speed drives and controls match them to demand.', fixes: ['Fan and pump drives (VFDs)', 'Demand-controlled ventilation', 'Chiller and cooling tower optimization'] },
-  heating: { what: 'Old boilers and steam systems lose heat before it reaches the space. Chicago winters make this the largest cost for many buildings.', fixes: ['Heating plant and hot water', 'Steam trap and pipe insulation repair', 'Heat pump assessment'] },
+  heating: { what: 'Old boilers and steam systems lose heat before it reaches the space. Cold winters make this the largest cost for many buildings.', fixes: ['Heating plant and hot water', 'Steam trap and pipe insulation repair', 'Heat pump assessment'] },
   envelope: { what: 'Air leaks and thin insulation make every heating fix work harder. Usually done with roof or window work already planned.', fixes: ['Envelope, windows and air sealing', 'Roof insulation at re-roofing', 'Thermal imaging to find leaks'] },
   monitoring: { what: 'Without monthly data, nobody can see drift or prove savings. Monitoring keeps every other fix honest.', fixes: ['Utility data connection', 'Monthly tracking against a baseline', 'Measurement and verification'] },
 };
@@ -62,7 +62,7 @@ export function UpgradesPage() {
                 <Eyebrow light>Signs in the City data</Eyebrow>
                 <p className="mt-3 text-white/80">{s.signs}</p>
                 <div className="grid grid-cols-2 gap-6 mt-6">
-                  <div><p className="font-geist text-4xl tabular-nums">{all ? c.n.toLocaleString() : '…'}</p><p className="text-xs text-white/55 mt-1">Chicago buildings show these signs</p></div>
+                  <div><p className="font-geist text-4xl tabular-nums">{all ? c.n.toLocaleString() : '…'}</p><p className="text-xs text-white/55 mt-1">buildings show these signs</p></div>
                   <div><p className="font-geist text-4xl tabular-nums" style={{ color: ACCENT }}>{all ? fmt.money(c.spend) : '…'}</p><p className="text-xs text-white/55 mt-1">their energy spend a year (modeled)</p></div>
                 </div>
                 <p className="text-xs text-white/45 mt-5">Signs mean worth a look, not a confirmed problem. A walkthrough or 12 months of bills confirms it.</p>
@@ -84,7 +84,7 @@ export function UpgradesPage() {
           ))}
         </Grid>
       </Section>
-      <ClosingCTA title="See your building's fixes" lead="Open any benchmarked Chicago building for its quick wins and capital projects, priced from its own reported energy use." />
+      <ClosingCTA title="See your building's fixes" lead="Open any benchmarked building in six cities for its quick wins and capital projects, priced from its own reported energy use." />
     </BrandPage>
   );
 }

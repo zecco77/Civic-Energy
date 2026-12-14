@@ -5,7 +5,7 @@ import { RAIL, Head, Pill, Photo, Chip } from '../HomeSections';
 import { AppPage, AppHeader, Panel, Stat, SmallBtn, inputCls, Toast, useSession, GOOD, Tag } from '../intel/ui';
 import { BrandSelect } from '../Select';
 import { addRecord, listRecords, updateRecord, deleteRecord, isPermissionError } from '../../lib/backend';
-import { CITIES, City, CityId, cityById, CBuilding, assess, Assessment, MEASURES, MEASURE_NOTE, withMeasures, planCost, SAMPLE, money, num, parseCsv, CSV_TEMPLATE, PRICES } from '../../lib/cities';
+import { CITIES, City, CityId, cityById, CBuilding, assess, Assessment, MEASURES, MEASURE_NOTE, withMeasures, planCost, SAMPLE, money, num, parseCsv, CSV_TEMPLATE, PRICES, RATES } from '../../lib/cities';
 import { sourcesFor, Hit } from '../../lib/finder';
 import { ArrowRight, Search, Loader2, Download, UploadCloud, Plus, Trash2, FileText, AlertTriangle, CheckCircle2, Calendar, ExternalLink, X } from '../../icons';
 
@@ -294,7 +294,7 @@ export function FineChecker({ fixedCity, initialCity }: { fixedCity?: CityId; in
       </Panel>
       <Panel title={`Result · ${cityById(b.city)!.law}`} right={<SmallBtn primary onClick={save}><Plus className="w-3.5 h-3.5" />Save to compliance</SmallBtn>}>
         <Result a={a} b={b} />
-        <p className="text-[11px] text-primary/45 mt-5 leading-relaxed">An estimate from the city's published rules, not a filing. Energy priced at ${PRICES.kwh}/kWh and ${PRICES.therm}/therm.</p>
+        <p className="text-[11px] text-primary/45 mt-5 leading-relaxed">An estimate from the city's published rules, not a filing. Energy priced at typical {cityById(b.city)!.name} commercial rates: ${RATES[b.city].kwh}/kWh and ${RATES[b.city].therm}/therm.</p>
         <Link to={`/cities/${b.city}`} className="inline-flex items-center gap-1 text-xs mt-2 hover:underline">How {cityById(b.city)!.name} sets this <ArrowRight className="w-3 h-3" /></Link>
       </Panel>
       <Toast msg={toast} onClose={() => setToast(null)} />

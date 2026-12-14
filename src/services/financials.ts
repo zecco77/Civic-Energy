@@ -1,8 +1,8 @@
 import { BenchmarkingData, BuildingPermit } from './chicagoData';
 
-// Constants for Chicago utility rates (estimates)
-const COMED_RATE_PER_KWH = 0.095; // $0.095 per kWh
-const PEOPLES_GAS_RATE_PER_THERM = 0.85; // $0.85 per therm
+import { RATES, CityId } from '../lib/cities';
+// Typical commercial rates for the building's city (see RATES in lib/cities.ts). Chicago: ComEd and Peoples Gas.
+const rateFor = (city?: string) => RATES[(city || 'chicago') as CityId] || RATES.chicago;
 const KBTU_TO_KWH = 0.293071;
 const KBTU_TO_THERMS = 0.01;
 
@@ -52,6 +52,7 @@ export interface FinancialSnapshot {
 }
 
 export function calculateFinancials(data: BenchmarkingData, permits: BuildingPermit[] = []): FinancialSnapshot {
+  const COMED_RATE_PER_KWH = rateFor(data.city).kwh, PEOPLES_GAS_RATE_PER_THERM = rateFor(data.city).therm;
   // Parse values, defaulting to 0 if missing
   const electricityKbtu = parseFloat(data.electricity_use_kbtu || '0');
   const gasKbtu = parseFloat(data.natural_gas_use_kbtu || '0');
@@ -74,7 +75,7 @@ export function calculateFinancials(data: BenchmarkingData, permits: BuildingPer
   // If we don't have separate electricity/gas but have EUI and SqFt, estimate total cost
   if (totalAnnualCost === 0 && eui > 0 && sqFt > 0) {
     const totalKbtu = eui * sqFt;
-    // Assume 60% electricity, 40% gas for a typical Chicago commercial building
+    // Assume 60% electricity, 40% gas for a typical commercial building
     const estElecKbtu = totalKbtu * 0.6;
     const estGasKbtu = totalKbtu * 0.4;
     
@@ -186,7 +187,7 @@ export function calculateFinancials(data: BenchmarkingData, permits: BuildingPer
   // Financial Impact (NOI and Building Value)
   // Energy savings directly increase Net Operating Income (NOI)
   const increasedNOI = savingsPotential;
-  // Assume a standard cap rate for Chicago commercial real estate (e.g., 7%)
+  // Assume a standard cap rate for commercial real estate (e.g., 7%)
   const capRate = 0.07;
   const increasedBuildingValue = increasedNOI / capRate;
 

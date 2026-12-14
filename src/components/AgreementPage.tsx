@@ -29,7 +29,7 @@ export function AgreementPage({ building }: { building: BenchmarkingData | null 
 
   const [tab, setTab] = useState<'owner' | 'contractor'>('owner');
   const [owner, setOwner] = useState('');
-  const [property, setProperty] = useState(building ? `${building.property_name || building.address}, ${building.address}, Chicago, IL` : '');
+  const [property, setProperty] = useState(building ? `${building.property_name || building.address}, ${building.address}${(building.city || 'chicago') === 'chicago' ? ', Chicago, IL' : ''}` : '');
   const [share, setShare] = useState(10);
   const [term, setTerm] = useState(36);
   const [baseline, setBaseline] = useState(fin ? Math.round(fin.totalAnnualCost) : 0);
@@ -56,7 +56,7 @@ export function AgreementPage({ building }: { building: BenchmarkingData | null 
 
 Date: ${dateStr}
 Owner: ${owner || '[Owner legal name]'}
-Property: ${property || '[Property address], Chicago, IL'}
+Property: ${property || '[Property address, city, state]'}
 Provider: Civic Energy ("Civic")
 
 1. Purpose
@@ -66,7 +66,7 @@ Civic will identify energy savings at the Property, connect the Owner with licen
 ${actions.map((a, i) => `   ${i + 1}. ${a}`).join('\n')}
 ${plan && plan.cost > 0 ? `   Civic estimate: ${formatCurrency(plan.cost)} project cost, ${formatCurrency(plan.savings)} per year in savings. Estimates only; contractor quotes govern.\n` : ''}
 3. Baseline
-The baseline is the Property's weather-adjusted energy cost for the 12 months before work begins, taken from utility bills or utility data the Owner shares${building?.data_year ? ` and checked against the City of Chicago benchmarking record for ${building.data_year}` : ''}. Starting estimate: ${baseline > 0 ? formatCurrency(baseline) : '[amount]'} per year. The final baseline is fixed in writing before any measure is installed.
+The baseline is the Property's weather-adjusted energy cost for the 12 months before work begins, taken from utility bills or utility data the Owner shares${building?.data_year ? ` and checked against the city benchmarking record for ${building.data_year}` : ''}. Starting estimate: ${baseline > 0 ? formatCurrency(baseline) : '[amount]'} per year. The final baseline is fixed in writing before any measure is installed.
 
 4. Measurement and verification
 Savings are calculated each quarter by comparing actual utility use with the baseline, adjusted for weather and for changes in occupancy or operating hours, following the International Performance Measurement and Verification Protocol (IPMVP). The Owner authorizes Civic to receive utility data for the Property during the term.
@@ -75,10 +75,10 @@ Savings are calculated each quarter by comparing actual utility use with the bas
 The Owner pays Civic ${share}% of verified savings, invoiced quarterly, for ${term} months from the completion of the first measure. Total fees in any 12-month period will not exceed ${cap > 0 ? formatCurrency(cap) : '[cap]'}. If there are no verified savings in a quarter, no fee is due for that quarter.
 
 6. Contractor work
-Each measure is carried out under a separate contract between the Owner and a contractor holding an active City of Chicago license. Civic is not a party to those contracts and is not responsible for the contractor's workmanship, permits or warranties. The Owner may choose any contractor.
+Each measure is carried out under a separate contract between the Owner and a contractor holding an active license where the work is done. Civic is not a party to those contracts and is not responsible for the contractor's workmanship, permits or warranties. The Owner may choose any contractor.
 
 7. Rebates and financing
-Utility rebates (including ComEd and Peoples Gas incentives) and any C-PACE financing belong to the Owner. Civic will help prepare applications. Rebates are not counted as savings for fee purposes.
+Utility rebates and any PACE financing belong to the Owner. Civic will help prepare applications. Rebates are not counted as savings for fee purposes.
 
 8. Term and ending early
 This agreement runs for ${term} months after the first measure is completed. Either party may end it with 60 days' written notice. If the Owner ends it early, fees remain due for savings verified up to the end date.
@@ -102,7 +102,7 @@ Civic Energy ("Civic")
 Civic may introduce building owners to the Contractor for work in the Contractor's specialties. Owners are free to choose any contractor.
 
 2. Requirements
-The Contractor keeps an active City of Chicago license (checked at ${LICENSE_LOOKUP_URL}), general liability insurance, and provides three references before the first introduction and on request after that.
+The Contractor keeps an active license where the work is done (for Chicago work, checked at ${LICENSE_LOOKUP_URL}), general liability insurance, and provides three references before the first introduction and on request after that.
 
 3. Quotes and pricing
 The Contractor responds to introductions within 2 business days with a written quote that lists equipment, labor, permits and the utility rebates the Contractor will file for the owner.
@@ -193,7 +193,7 @@ Civic Energy signature: _______________   Date: __________ (countersigned after 
                 </div>
                 <div>
                   <label htmlFor="ag-property" className="block text-sm font-medium text-primary/70 mb-1">Property</label>
-                  <input id="ag-property" className={inputCls} value={property} onChange={(e) => setProperty(e.target.value)} placeholder="Address, Chicago, IL" />
+                  <input id="ag-property" className={inputCls} value={property} onChange={(e) => setProperty(e.target.value)} placeholder="Address, city, state" />
                 </div>
                 <div>
                   <label htmlFor="ag-share" className="block text-sm font-medium text-primary/70 mb-1">Civic share of verified savings: {share}%</label>

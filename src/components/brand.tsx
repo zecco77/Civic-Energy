@@ -30,11 +30,11 @@ const HERO_IMG: Partial<Record<string, [string, string]>> = {
   methodology: ['./cutaway-tall.jpg', '50% 55%'], platform: ['./cutaway.jpg', '50% 55%'], pricing: ['./lakefront.jpg', '50% 60%'],
   smallbiz: ['./river.jpg', '50% 55%'],
 };
-const HERO_FACTS = ['3,852 Chicago buildings', 'City records, 2014 to 2023', 'ComEd and Peoples Gas rebates', 'Paid only from verified savings'];
+const HERO_FACTS = ['54,000 buildings in 6 cities', '7 building performance laws', 'Limits, fines and deadlines built in', 'Free fine checker'];
 // Each page's card sums up that page's own content.
 type CardVariant = 'list' | 'steps' | 'stat' | 'chips' | 'rows' | 'tiles';
 const HERO_STYLE: Record<string, { v: CardVariant; stat?: [string, string]; place?: string }> = {
-  'About Civic Energy': { v: 'stat', stat: ['3,852', 'Chicago buildings in the City data'], place: 'items-end justify-start' },
+  'About Civic Energy': { v: 'stat', stat: ['54,000', 'buildings in six cities\' public data'], place: 'items-end justify-start' },
   'Agreements': { v: 'steps', place: 'items-center justify-end' },
   'Careers': { v: 'chips', place: 'items-end justify-center' },
   'Chicago Building Intelligence Report': { v: 'stat', stat: ['28,329', 'yearly energy reports, 2014 to 2023'], place: 'items-start justify-end' },
@@ -56,23 +56,23 @@ const HERO_STYLE: Record<string, { v: CardVariant; stat?: [string, string]; plac
   'For building owners': { v: 'rows', place: 'items-end justify-center' },
   'For property managers': { v: 'tiles', place: 'items-center justify-start' },
   'For real estate investors': { v: 'chips', place: 'items-start justify-end' },
-  'Developers · Open data API': { v: 'stat', stat: ['3,852', 'buildings in one JSON file'], place: 'items-end justify-start' },
+  'Developers · Open data API': { v: 'stat', stat: ['3,852', 'Chicago buildings in one JSON file'], place: 'items-end justify-start' },
 };
 const HERO_CARD: Record<string, [string, string[]]> = {
-  'About Civic Energy': ['Civic in short', ['Chicago-based, founder-funded', 'City data turned into a ranked plan', 'A licensed contractor for each fix', 'Paid only when savings show up']],
+  'About Civic Energy': ['Civic in short', ['Chicago-based, founder-funded', 'Seven city laws in one platform', 'A plan that closes each gap', 'Contractors pay, never owners']],
   'Agreements': ['How signing works', ['Fill in the details online', 'Sign as owner or contractor', 'Civic countersigns after review', 'Templates: have a lawyer review']],
-  'Careers': ['First roles, when we hire', ['Building energy engineering', 'Contractor partnerships', 'Product', 'Chicago team']],
+  'Careers': ['First roles, when we hire', ['Building energy engineering', 'Compliance and filings', 'Product', 'Sales to property managers']],
   'Chicago Building Intelligence Report': ['Inside the report', ['Every benchmarked building', 'By type, neighborhood and year', 'Computed from City records', 'Runs in your browser']],
   'Data sources': ['Where the numbers come from', ['City benchmarking, 2014 to 2023', 'Your bills and utility data', 'Cook County Assessor records', 'City building permits']],
   'Free tool · Chicago benchmarking checklist': ['The checklist', ["Steps from the City's guidance", 'Report by June 1 each year', 'Progress saved in this browser', 'No account needed']],
   'Free tool · Retrofit ROI calculator': ['You enter', ['Yearly energy spend', 'Expected savings', 'Project cost', 'Payback, ROI and NPV out']],
   'Free tools': ['Free with public data', ['Building explorer and map', 'Compare up to 4 buildings', 'Retrofit ROI calculator', 'Benchmarking checklist']],
   'How it works': ['Four steps, one partner', ['Diagnose the waste', 'Plan by payback, rebates stacked', 'Fix with a licensed contractor', 'Verify on the bill']],
-  'Library': ['In the library', ['Benchmarking guides', 'ComEd and Peoples Gas rebates', 'C-PACE financing', 'Practical fixes']],
-  'Methodology': ['How a number is made', ['Energy reported to the City', 'Priced at ComEd and Peoples Gas rates', 'Compared with similar buildings', 'Your bills replace estimates']],
+  'Library': ['In the library', ['City law guides', 'Utility rebates by city', 'PACE financing', 'Practical fixes']],
+  'Methodology': ['How a number is made', ['Energy reported to the city', 'Each city\'s own limits and fines', 'Compared with peers in the same city', 'Your bills replace estimates']],
   'Pricing': ['Per building', ['Fine checker: Free', 'Portfolio: $1,800 a year', 'Filing pack: $900', 'Project fee: 2%, never the owner']],
-  'Resources': ['Open, no email form', ['Chicago Building Intelligence Report', 'Methods in full', 'Free tools', 'Guides and insights']],
-  'Small business & home': ['Four numbers, a free estimate', ['For buildings under 50,000 sq ft', 'Shops, restaurants, homes, two-flats', 'Free ComEd and Peoples Gas help', 'A plan to keep the savings']],
+  'Resources': ['Open, no email form', ['City laws and deadlines', 'Chicago Building Intelligence Report', 'Methods in full', 'Free tools']],
+  'Small business & home': ['Four numbers, a free estimate', ['For buildings no law covers', 'Shops, restaurants, homes, two-flats', 'Free utility programs first', 'A plan to keep the savings']],
   'Solutions': ['Built for', ['Energy consultants', 'ESCOs and retrofit firms', 'Owners and property managers', 'Real estate investors']],
   'Upgrades': ['Six building systems', ['Quick tune-ups to capital projects', 'Savings with the source cited', 'Buildings showing the signs', 'Rebates for each fix']],
   'Why Civic': ['What Civic adds', ['A short list worth fixing', 'A number an owner trusts', 'A project that gets done', 'Savings verified on the bill']],
@@ -89,7 +89,7 @@ export function PageHero({ eyebrow, title, lead, children, art, facts, photo, ca
   const st = HERO_STYLE[eyebrow] || { v: 'list' as CardVariant, place: 'items-center justify-center' };
   const card: [string, string[]] = facts ? [cardTitle || 'Built on City data', facts] : HERO_CARD[eyebrow] || ['Built on City data', HERO_FACTS];
   const [a, ...rest] = eyebrow.split(/\s*·\s*/);
-  const b = rest.join(' · ') || 'Chicago';
+  const b = rest.join(' · ') || '7 cities';
   return (
     <section className="border-b border-primary/10">
       <div className="max-w-6xl mx-auto border-x border-primary/10 grid lg:grid-cols-[1.05fr_1fr]">
@@ -223,7 +223,7 @@ export function Cell({ children, dark = false, className = '', stamp, label, ton
 }
 
 /* The closing call to action every page ends with. */
-export function ClosingCTA({ title = 'See what your building is losing', lead = 'Full insights free from the City of Chicago data, in seconds. No savings, no fee.' }: { title?: string; lead?: string }) {
+export function ClosingCTA({ title = 'See what your building will owe', lead = 'Check any building\'s fine free, in seven cities. Then the plan that closes the gap.' }: { title?: string; lead?: string }) {
   return (
     <section className="py-24" style={{ background: INK }}>
       <div className="max-w-6xl mx-auto px-6 text-center text-white">

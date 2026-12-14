@@ -147,8 +147,8 @@ function Platform() {
 
 /* ---------- 02 Why Civic: bento with status chips ---------- */
 const WHY = [
-  { I: Gauge, chip: ['3,852 buildings indexed', 'City of Chicago, 2014 to 2023'], t: 'A loss estimate in seconds', d: "Search any benchmarked Chicago building and see its yearly waste next to similar buildings nearby.", img: ['./river.jpg', '50% 55%'] },
-  { I: ShieldCheck, chip: ['License checked', 'City of Chicago lookup'], t: 'Contractors you can trust', d: 'Every introduction is checked for license and insurance before your building is shared.', img: ['./rooftop.jpg', '50% 78%'] },
+  { I: Gauge, chip: ['54,000 buildings indexed', 'Six cities\' public data'], t: 'A fine estimate in seconds', d: "Search any benchmarked building in six cities and see its fine and energy use next to similar buildings in the same city.", img: ['./river.jpg', '50% 55%'] },
+  { I: ShieldCheck, chip: ['License checked', 'State and city lookups'], t: 'Contractors you can trust', d: 'Every introduction is checked for license and insurance before your building is shared.', img: ['./rooftop.jpg', '50% 78%'] },
   { I: Building2, chip: ['Portfolios', 'Explorer, compare, pipeline'], t: 'One building or a portfolio', d: 'Owners start with one address. Managers and firms track many buildings, scores and follow-ups in one place.', img: ['./cutaway-tall.jpg', '50% 55%'] },
   { I: TrendingUp, chip: ['No savings, no fee', 'Weather-adjusted baseline'], t: 'Accountable for the result', d: 'Large buildings pay a share of savings only after they show up on the bill, measured against a baseline agreed in writing.', img: ['./lakefront.jpg', '50% 62%'] },
 ];
@@ -181,7 +181,7 @@ function Why() {
 }
 
 /* ---------- 03 How it works: address to plan, then the building trio ---------- */
-const STEPS = ['Matching the City of Chicago record', 'Comparing similar buildings nearby', 'Stacking ComEd and Peoples Gas rebates', 'Ranking every fix by payback'];
+const STEPS = ['Matching the city record', 'Applying the city\'s limits', 'Comparing similar buildings', 'Ranking every fix by gap closed'];
 
 function Workflow() {
   const [step, setStep] = useState(reduce() ? 4 : 0);
@@ -247,7 +247,7 @@ function Workflow() {
 /* ---------- 04 Data: sources as an integrations grid ---------- */
 const SOURCES: [any, string, string][] = [
   [Database, 'City Benchmarking', 'Energy use'], [Landmark, 'Building permits', 'Recent work'], [Building2, 'Cook County Assessor', 'Parcels'], [Star, 'ENERGY STAR', 'Scores'],
-  [Zap, 'ComEd', 'Electric rebates'], [Flame, 'Peoples Gas', 'Gas rebates'], [Coins, 'C-PACE', 'Financing'], [Receipt, 'Your bills', 'Exact numbers'],
+  [Zap, 'City data', 'Six cities'], [Flame, 'City laws', 'Limits and fines'], [Coins, 'PACE', 'Financing'], [Receipt, 'Your bills', 'Exact numbers'],
 ];
 
 function DataSources() {
@@ -255,7 +255,7 @@ function DataSources() {
     <section>
       <Marker n={4} label="Data" />
       <div className={RAIL}>
-        <Head a="Works" b="With public records" title="Built on the data Chicago already publishes." lead="Every estimate starts from records buildings file with the City each year. Bills and utility data you share replace the estimates with your real numbers." />
+        <Head a="Works" b="With public records" title="Built on the data cities already publish." lead="Every estimate starts from records buildings file with their city each year. Bills and utility data you share replace the estimates with your real numbers." />
         <div className="grid lg:grid-cols-[1fr_2fr] border-t border-primary/10">
           <div className="p-6 md:p-10 lg:border-r border-b lg:border-b-0 border-primary/10 flex flex-col justify-between gap-8">
             <div>
@@ -284,11 +284,11 @@ function Results() {
     <section>
       <Marker n={5} label="Coverage" />
       <div className={RAIL}>
-        <Head a="Ten" b="Years of records" title="Built on a decade of Chicago building data." lead="Trends, not a single snapshot. Every benchmarked building, every year it reported, under one Civic ID." />
+        <Head a="Ten" b="Years of records" title="Built on six cities' building data." lead="Every benchmarked building in Chicago, New York, Boston, Seattle, Denver and DC, under one Civic ID, scored against peers in its own city." />
         <div className="grid md:grid-cols-3 border-t border-primary/10">
           <div className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-primary/10 flex flex-col justify-between min-h-[300px]">
             <div className="grid grid-cols-12 gap-1.5" aria-hidden="true">{Array.from({ length: 48 }).map((_, k) => <motion.span key={k} className="aspect-square rounded-[3px]" initial={{ background: 'rgba(8,46,41,0.06)' }} whileInView={{ background: k % 7 === 3 ? ACCENT : k % 3 ? SAGE : 'rgba(8,46,41,0.12)' }} viewport={{ once: true }} transition={{ delay: k * 0.015 }} />)}</div>
-            <div className="mt-10"><p className="font-geist text-6xl tracking-[-0.04em]"><Odometer value="3,852" /></p><p className="text-sm text-primary/60 mt-2">Chicago buildings, searchable by name or address</p></div>
+            <div className="mt-10"><p className="font-geist text-6xl tracking-[-0.04em]"><Odometer value="54,000" /></p><p className="text-sm text-primary/60 mt-2">buildings in six cities, searchable by name or address</p></div>
           </div>
           <div className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-primary/10 flex flex-col justify-between min-h-[300px]">
             <div aria-hidden="true">
@@ -298,7 +298,7 @@ function Results() {
             <div className="mt-10"><p className="font-geist text-6xl tracking-[-0.04em]"><Odometer value="28,329" /></p><p className="text-sm text-primary/60 mt-2">Yearly energy reports filed by owners</p></div>
           </div>
           <div className="p-6 md:p-8 flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-wrap gap-2" aria-hidden="true">{['ComEd', 'Peoples Gas', 'C-PACE', 'ENERGY STAR'].map((t) => <span key={t} className="rounded-full border border-primary/15 bg-white/70 px-3 py-1.5 text-xs">{t}</span>)}</div>
+            <div className="flex flex-wrap gap-2" aria-hidden="true">{['NYC LL84', 'Boston BERDO', 'Seattle', 'Denver', 'DC DOEE', 'Chicago', 'ENERGY STAR'].map((t) => <span key={t} className="rounded-full border border-primary/15 bg-white/70 px-3 py-1.5 text-xs">{t}</span>)}</div>
             <div className="mt-10"><p className="font-geist text-6xl tracking-[-0.04em]"><Odometer value="2" /></p><p className="text-sm text-primary/60 mt-2">Utilities stacked in one plan, plus C-PACE financing</p></div>
           </div>
         </div>
@@ -378,11 +378,11 @@ function Pricing() {
 /* ---------- 08 Library ---------- */
 function Library() {
   const posts = [
-    { cat: 'Insight', t: 'How your building is losing money without you knowing', d: 'Most Chicago buildings pay for energy they never use. Here is where it goes and how to find it in your own numbers.', href: 'https://medium.com/@zecci77/here-is-a-cleaner-medium-style-version-of-your-article-with-a-more-professional-tone-and-no-792fc8751c26', img: ['./heat-tower.jpg', '50% 45%'] },
+    { cat: 'Insight', t: 'How your building is losing money without you knowing', d: 'Most large buildings pay for energy they never use. Here is where it goes and how to find it in your own numbers.', href: 'https://medium.com/@zecci77/here-is-a-cleaner-medium-style-version-of-your-article-with-a-more-professional-tone-and-no-792fc8751c26', img: ['./heat-tower.jpg', '50% 45%'] },
     { cat: 'Company', t: 'Built for Chicago, built for its people', href: 'https://medium.com/@zecci77/why-we-named-it-civic-energy-built-for-chicago-built-for-its-people-a21c27b929c9', img: ['./river.jpg', '50% 55%'] },
     { cat: 'Guide, coming soon', t: 'Benchmarking is due June 1: what to prepare', href: '' },
     { cat: 'Guide, coming soon', t: 'How C-PACE pays for upgrades through the tax bill', href: '' },
-    { cat: 'Guide, coming soon', t: 'Stacking ComEd and Peoples Gas rebates', href: '' },
+    { cat: 'Guide, coming soon', t: 'Local Law 97 and the 2030 limits, explained', href: '' },
   ];
   const card = (p: any, big = false) => {
     const inner = (
@@ -400,7 +400,7 @@ function Library() {
     <section>
       <Marker n={8} label="Library" />
       <div className={RAIL}>
-        <Head a="Read" b="Guides and insights" title="Practical notes on cutting energy waste in Chicago." lead="Case studies, rebates, benchmarking and how-tos for owners, managers and boards." />
+        <Head a="Read" b="Guides and insights" title="Practical notes on building performance laws." lead="City laws, rebates, benchmarking and how-tos for owners, managers and boards." />
         <div className="grid md:grid-cols-2 border-t border-primary/10">
           <div className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-primary/10">{card(f, true)}</div>
           <div className="grid grid-cols-2">{rest.map((p, k) => <div key={p.t} className={`p-5 md:p-6 border-primary/10 ${k % 2 === 0 ? 'border-r' : ''} ${k < 2 ? 'border-b' : ''}`}>{card(p)}</div>)}</div>

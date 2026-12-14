@@ -5,25 +5,25 @@ import { LICENSE_LOOKUP_URL } from '../data/contractors';
 /* How it works: the owner journey from the strategy doc, from finding the building to verified savings. */
 
 const JOURNEY = [
-  ['Find the building', "Search any of the 3,852 Chicago buildings in the city's benchmarking data, or enter your bills if yours is not in it."],
-  ['See the loss', 'Yearly and monthly dollars lost, compared with similar Chicago buildings of the same type.'],
-  ['Pick the fixes', 'Ranked by payback. Each one tagged with its rebate: ComEd for electric work, Peoples Gas for gas work, C-PACE for larger projects.'],
+  ['Find the building', "Search 54,000 buildings in six cities' benchmarking data, or enter your bills if yours is not in it."],
+  ['See the fine and the loss', 'The fine under your city\'s law, this period and next, and the energy dollars lost against similar buildings in the same city.'],
+  ['Pick the fixes', 'Ranked by how much of the gap they close and how fast they pay back, each tagged with its utility rebate or PACE financing.'],
   ['Get matched', 'Each fix maps to one contractor trade. Request quotes from licensed contractors in that trade.'],
   ['Sign', 'One agreement with Civic, shared savings or a fixed fee. A separate install contract between you and the contractor.'],
   ['Verify', '12 months after the work, each bill is compared with a weather-adjusted baseline before any savings share is billed.'],
 ];
 
 const ROUTING = [
-  ['LED lighting and controls', 'Lighting and controls', 'ComEd'],
-  ['Heating and cooling tune-up, rooftop unit controls, drives', 'HVAC and mechanical', 'ComEd for fans and motors, Peoples Gas for heating'],
-  ['Air sealing and insulation', 'Building envelope', 'Peoples Gas'],
-  ['Boiler or water heater replacement', 'HVAC and mechanical', 'Peoples Gas'],
-  ['Building automation, retro-commissioning', 'Controls or energy engineer', 'ComEd and Peoples Gas'],
-  ['Not sure where to start', 'Energy auditor', 'Free ComEd and Peoples Gas assessments first'],
+  ['LED lighting and controls', 'Lighting and controls', 'Electric utility rebates'],
+  ['Heating and cooling tune-up, rooftop unit controls, drives', 'HVAC and mechanical', 'Electric and gas utility rebates'],
+  ['Air sealing and insulation', 'Building envelope', 'Gas utility rebates'],
+  ['Boiler or water heater replacement', 'HVAC and mechanical', 'Gas utility rebates'],
+  ['Building automation, retro-commissioning', 'Controls or energy engineer', 'Electric and gas utility rebates'],
+  ['Not sure where to start', 'Energy auditor', 'Free utility assessments first'],
 ];
 
 const SOURCES = [
-  ['High', '12 months of bills or ComEd Green Button data', 'Real use and cost, month by month. Required before a shared-savings agreement is signed.'],
+  ['High', '12 months of bills or the utility\'s Green Button data', 'Real use and cost, month by month. Required before a shared-savings agreement is signed.'],
   ['Medium', "The city's benchmarking data or your ENERGY STAR Portfolio Manager account", 'What the building reports to the City every year.'],
   ['Low', 'A short questionnaire: type, size, age, heating fuel, hours', 'Good enough for a first estimate when nothing else exists.'],
 ];
@@ -59,7 +59,7 @@ export function PlatformPage() {
         <p className="text-xs text-primary/45 mt-4">Federal 179D and 25C incentives have ended for new projects, so utility rebates and C-PACE now do most of the work. Rebate amounts change, so your plan lists the program and you confirm the current amount.</p>
       </Section>
 
-      <Section eyebrow="Vetted contractors" title="Licensed, insured, and accountable" lead="A contractor partner must hold an active City of Chicago license, show proof of insurance and give three references. Partners with two complaints are removed.">
+      <Section eyebrow="Vetted contractors" title="Licensed, insured, and accountable" lead="A contractor partner must hold an active state or city license where the work is, show proof of insurance and give three references. Partners with two complaints are removed.">
         <div className="flex flex-wrap gap-3">
           <Btn to="/contractors">Browse contractors</Btn>
           <Btn href={LICENSE_LOOKUP_URL} variant="ghost">City license lookup</Btn>

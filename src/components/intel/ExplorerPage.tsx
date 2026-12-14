@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { loadBuildings, Building, matches, toCsv, download, fmt, DATASET, LENSES, Lens, lensScore, SYSTEMS } from '../../lib/intel';
+import { loadBuildings, Building, matches, toCsv, download, fmt, datasetFor, LENSES, Lens, lensScore, SYSTEMS } from '../../lib/intel';
 import { addRecord, deleteRecord } from '../../lib/backend';
 import { AppPage, AppHeader, ScorePill, ConfDot, SmallBtn, inputCls, AddToPortfolio, Toast, useSession, useRecords, Tag } from './ui';
 import { Download, Search, Layers, Star, X, ChevronRight, Filter } from '../../icons';
@@ -12,10 +12,20 @@ const ERAS: [string, number, number][] = [['Any year', 0, 9999], ['Before 1950',
 const SORTS: [string, string][] = [['score', 'Opportunity score'], ['cost', 'Modeled energy spend'], ['eui', 'Energy use per sq ft'], ['trend', 'Worsening trend'], ['sqft', 'Floor area'], ['name', 'Name']];
 const PAGE = 40;
 
-// Chicago bounds for the dot map.
-const B = { n: 42.03, s: 41.64, w: -87.94, e: -87.52 };
+// Map bounds fitted to the buildings shown (one city at a time).
+function boundsOf(rows: Building[]) {
+  const la = rows.map((b) => b.lat).filter((x): x is number => x != null).sort((a, b) => a - b);
+  const lo = rows.map((b) => b.lon).filter((x): x is number => x != null).sort((a, b) => a - b);
+  if (la.length < 2) return null;
+  const q = (a: number[], p: number) => a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
+  const n = q(la, 0.995), s = q(la, 0.005), w = q(lo, 0.005), e = q(lo, 0.995);
+  const pad = 0.04;
+  return { n: n + (n - s) * pad, s: s - (n - s) * pad, w: w - (e - w) * pad, e: e + (e - w) * pad };
+}
+const CITY_OPTS: [string, string][] = [['', 'All cities'], ['chicago', 'Chicago'], ['nyc', 'New York'], ['boston', 'Boston'], ['wa', 'Seattle'], ['denver', 'Denver'], ['dc', 'Washington, DC']];
 
 function DotMap({ rows, selected, hover, onPick }: { rows: Building[]; selected: Set<string>; hover: string | null; onPick: (b: Building) => void }) {
+  const B = useMemo(() => boundsOf(rows) || { n: 42.03, s: 41.64, w: -87.94, e: -87.52 }, [rows]);
   const ref = useRef<HTMLCanvasElement>(null);
   const pts = useRef<{ x: number; y: number; b: Building }[]>([]);
   useEffect(() => {
@@ -47,7 +57,7 @@ function DotMap({ rows, selected, hover, onPick }: { rows: Building[]; selected:
     draw();
     const ro = new ResizeObserver(draw); ro.observe(c);
     return () => ro.disconnect();
-  }, [rows, selected, hover]);
+  }, [rows, selected, hover, B]);
   const click = (e: React.MouseEvent) => {
     const r = ref.current!.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
     let best: any = null, d = 100;
@@ -73,7 +83,7 @@ export function ExplorerPage() {
   useEffect(() => { loadBuildings().then(setAll).catch(() => setErr('The building data did not load. Refresh to try again.')); }, []);
 
   const f = {
-    q: params.get('q') || '', type: params.get('type') || '', area: params.get('area') || '', zip: params.get('zip') || '',
+    q: params.get('q') || '', city: params.get('city') || '', type: params.get('type') || '', area: params.get('area') || '', zip: params.get('zip') || '',
     size: +(params.get('size') || 0), era: +(params.get('era') || 0), min: +(params.get('min') || 0),
     energy: params.get('energy') !== '0', sort: params.get('sort') || 'score', fix: params.get('fix') || '', lens: ((params.get('lens') || 'balanced') in LENSES ? params.get('lens') || 'balanced' : 'balanced') as Lens,
   };
@@ -86,17 +96,19 @@ export function ExplorerPage() {
     }, { replace: true }); setPage(0);
   };
 
+  const inCity = useMemo(() => (all || []).filter((b) => !f.city || b.city === f.city), [all, f.city]);
   const types = useMemo(() => {
-    const m = new Map<string, number>(); all?.forEach((b) => m.set(b.type, (m.get(b.type) || 0) + 1));
+    const m = new Map<string, number>(); inCity.forEach((b) => m.set(b.type, (m.get(b.type) || 0) + 1));
     return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
-  }, [all]);
-  const areas = useMemo(() => Array.from(new Set(all?.map((b) => b.area).filter(Boolean))).sort(), [all]);
+  }, [inCity]);
+  const areas = useMemo(() => Array.from(new Set(inCity.map((b) => b.area).filter(Boolean))).sort(), [inCity]);
+  const cityCounts = useMemo(() => { const m = new Map<string, number>(); all?.forEach((b) => m.set(b.city, (m.get(b.city) || 0) + 1)); return m; }, [all]);
 
   const rows = useMemo(() => {
     if (!all) return [];
     const [, smin, smax] = SIZES[f.size] || SIZES[0];
     const [, emin, emax] = ERAS[f.era] || ERAS[0];
-    const out = all.filter((b) => matches(b, f.q) && (!f.type || b.type === f.type) && (!f.area || b.area === f.area) && (!f.zip || b.zip.startsWith(f.zip))
+    const out = inCity.filter((b) => matches(b, f.q) && (!f.type || b.type === f.type) && (!f.area || b.area === f.area) && (!f.zip || b.zip.startsWith(f.zip))
       && b.sqft >= smin && b.sqft < smax && (f.era === 0 || (b.yearBuilt != null && b.yearBuilt >= emin && b.yearBuilt <= emax)) && (!f.fix || !!SYSTEMS.find((x) => x.key === f.fix)?.test(b)) && lensScore(b, f.lens) >= f.min && (!f.energy || b.eui != null));
     const key: Record<string, (b: Building) => number | string> = { score: (b) => -lensScore(b, f.lens), cost: (b) => -(b.annualCost || 0), eui: (b) => -(b.eui || 0), trend: (b) => -(b.trendPct ?? -99), sqft: (b) => -b.sqft, name: (b) => b.name };
     const k = key[f.sort] || key.score;
@@ -112,7 +124,7 @@ export function ExplorerPage() {
 
   const [naming, setNaming] = useState<string | null>(null);
   const saveSearch = async () => {
-    const name = (naming || '').trim() || [f.type, f.area, f.zip].filter(Boolean).join(', ') || 'My search';
+    const name = (naming || '').trim() || [f.city && CITY_OPTS.find((c) => c[0] === f.city)?.[1], f.type, f.area, f.zip].filter(Boolean).join(', ') || 'My search';
     await addRecord('searches', { name, query: params.toString(), status: 'saved' });
     saved.reload(); setNaming(null); setToast('Search saved');
   };
@@ -120,8 +132,8 @@ export function ExplorerPage() {
   return (
     <AppPage>
       <AppHeader eyebrow="Building explorer · Free"
-        title={<>Every benchmarked Chicago building,<br className="hidden md:block" /> scored and sourced.</>}
-        lead={<>3,852 buildings from the City of Chicago's energy benchmarking data, 2014 to 2023. Each one has a canonical ID, a transparent opportunity score and the evidence behind it. <Link to="/methodology" className="underline decoration-primary/30">How scoring works</Link></>}
+        title={<>Every benchmarked building in six cities, scored and sourced.</>}
+        lead={<>{all ? all.length.toLocaleString() : 'About 54,000'} buildings from the public energy data of Chicago, New York, Boston, Seattle, Denver and Washington DC. Each one has a canonical ID, a transparent opportunity score against peers in its own city, and the evidence behind it. <Link to="/methodology" className="underline decoration-primary/30">How scoring works</Link></>}
         right={<>
           <SmallBtn onClick={() => download(`civic-buildings-${rows.length}.csv`, toCsv(rows))} disabled={!rows.length}><Download className="w-4 h-4" />Export CSV</SmallBtn>
           {!session ? <SmallBtn to="/signup"><Star className="w-4 h-4" />Save search</SmallBtn> : naming === null ? <SmallBtn onClick={() => setNaming([f.type, f.area, f.zip].filter(Boolean).join(', '))}><Star className="w-4 h-4" />Save search</SmallBtn> : (
@@ -135,11 +147,14 @@ export function ExplorerPage() {
             <Search className="w-4 h-4 absolute left-3 top-3 text-primary/40" />
             <input aria-label="Search by name, address, ZIP or ID" value={f.q} onChange={(e) => set('q', e.target.value)} placeholder="Name, address, ZIP or city ID" className={`${inputCls} w-full pl-9`} />
           </div>
+          <BrandSelect aria-label="City" value={f.city} onChange={(e) => { set('city', e.target.value); }} className={`${inputCls} max-w-[200px]`}>
+            {CITY_OPTS.map(([v, l]) => <option key={v} value={v}>{l}{v && cityCounts.get(v) ? ` (${cityCounts.get(v)!.toLocaleString()})` : ''}</option>)}
+          </BrandSelect>
           <BrandSelect aria-label="Building type" value={f.type} onChange={(e) => set('type', e.target.value)} className={`${inputCls} max-w-[220px]`}>
             <option value="">All types</option>{types.map(([t, n]) => <option key={t} value={t}>{t} ({n})</option>)}
           </BrandSelect>
           <BrandSelect aria-label="Community area" value={f.area} onChange={(e) => set('area', e.target.value)} className={`${inputCls} max-w-[200px]`}>
-            <option value="">All neighborhoods</option>{areas.map((a) => <option key={a} value={a}>{a}</option>)}
+            <option value="">All areas</option>{areas.map((a) => <option key={a} value={a}>{a}</option>)}
           </BrandSelect>
           <input aria-label="ZIP" value={f.zip} onChange={(e) => set('zip', e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="ZIP" className={`${inputCls} w-24`} />
           <BrandSelect aria-label="Floor area" value={f.size} onChange={(e) => set('size', e.target.value)} className={inputCls}>{SIZES.map(([l], i) => <option key={l} value={i}>{l}</option>)}</BrandSelect>
@@ -178,7 +193,14 @@ export function ExplorerPage() {
           {showMap && (
             <div className="lg:sticky lg:top-20 self-start">
               <div className="h-[340px] lg:h-[calc(100vh-170px)] max-h-[720px] rounded-2xl border border-primary/10 bg-white/60 overflow-hidden relative">
-                {all && <DotMap rows={rows} selected={sel} hover={hover} onPick={(b) => navigate(`/building/${b.id}`)} />}
+                {all && (f.city && rows.some((b) => b.lat != null) ? <DotMap rows={rows} selected={sel} hover={hover} onPick={(b) => navigate(`/building/${b.id}`)} /> : (
+                  <div className="h-full grid place-items-center p-8 text-center">
+                    <div>
+                      <p className="font-geist text-xl">{f.city ? 'This city does not publish building locations.' : 'Pick a city to see its map.'}</p>
+                      <p className="text-sm text-primary/55 mt-2">{f.city ? 'Every building is still in the list.' : 'The list shows every city.'}</p>
+                      {!f.city && <div className="mt-5 flex flex-wrap justify-center gap-2">{CITY_OPTS.filter(([v]) => v && v !== 'boston' && v !== 'denver').map(([v, l]) => <button key={v} type="button" onClick={() => set('city', v)} className="h-8 px-3 rounded-full border border-primary/15 bg-white text-xs hover:border-primary/40">{l}</button>)}</div>}
+                    </div>
+                  </div>))}
                 <div className="absolute left-3 bottom-3 flex gap-3 text-[11px] text-primary/60 bg-[#F6F5EC]/90 rounded-full px-3 py-1.5">
                   <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full inline-block" style={{ background: ACCENT }} />60+</span>
                   <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full inline-block bg-primary/60" />40 to 59</span>
@@ -222,7 +244,7 @@ export function ExplorerPage() {
                 <div className="flex gap-2"><SmallBtn onClick={() => setPage(page - 1)} disabled={page === 0}>Previous</SmallBtn><SmallBtn onClick={() => setPage(page + 1)} disabled={(page + 1) * PAGE >= rows.length}>Next</SmallBtn></div>
               </div>
             )}
-            <p className="text-xs text-primary/45 mt-4">Source: <a className="underline" href={DATASET.url} target="_blank" rel="noopener noreferrer">{DATASET.publisher}, {DATASET.name}</a>. EUI is weather-normalized site energy in kBtu per sq ft, latest reported year. Spend is modeled at typical ComEd and Peoples Gas rates.</p>
+            <p className="text-xs text-primary/45 mt-4">Sources: {(f.city ? [f.city] : ['chicago', 'nyc', 'boston', 'wa', 'denver', 'dc']).map((c, k) => <span key={c}>{k ? '; ' : ''}<a className="underline" href={datasetFor(c).url} target="_blank" rel="noopener noreferrer">{datasetFor(c).publisher}</a></span>)}. EUI is site energy in kBtu per sq ft (weather-normalized where the city publishes it), latest reported year. Spend is modeled at typical commercial rates for each city.</p>
           </div>
         </div>
       </div>

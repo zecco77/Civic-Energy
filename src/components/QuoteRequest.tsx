@@ -81,7 +81,7 @@ export function QuoteRequest({ text, contractorName, contractorLink, onClose, ti
             </a>
           )}
           <a href={LICENSE_LOOKUP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline">
-            <ShieldCheck className="w-4 h-4" /> Check their license with the City of Chicago
+            <ShieldCheck className="w-4 h-4" /> Check their license (Chicago lookup; use your state or city lookup elsewhere)
           </a>
         </div>}
       </div>
