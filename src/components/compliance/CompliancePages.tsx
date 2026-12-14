@@ -6,7 +6,7 @@ import { AppPage, AppHeader, Panel, Stat, SmallBtn, inputCls, Toast, useSession,
 import { BrandSelect } from '../Select';
 import { addRecord, listRecords, updateRecord, deleteRecord, isPermissionError } from '../../lib/backend';
 import { CITIES, City, CityId, cityById, CBuilding, assess, Assessment, MEASURES, MEASURE_NOTE, withMeasures, planCost, SAMPLE, money, num, parseCsv, CSV_TEMPLATE, PRICES } from '../../lib/cities';
-import { searchSaved, searchChicago, searchNyc, Hit, HitSource } from '../../lib/finder';
+import { sourcesFor, Hit } from '../../lib/finder';
 import { ArrowRight, Search, Loader2, Download, UploadCloud, Plus, Trash2, FileText, AlertTriangle, CheckCircle2, Calendar, ExternalLink, X } from '../../icons';
 
 const STAGE_TONE: Record<string, { bg: string; fg: string }> = {
@@ -151,8 +151,9 @@ const numIn = (v: number | undefined, set: (n: number | undefined) => void, ph =
 
 /* The building name box searches every database Civic can read and fills the form from the pick. */
 type SrcState = 'idle' | 'busy' | 'done' | 'fail';
-const SOURCES: HitSource[] = ['Your buildings', 'Chicago city data', 'New York public data'];
-function BuildingFinder({ value, onText, onPick }: { value: string; onText: (v: string) => void; onPick: (h: Hit) => void }) {
+function BuildingFinder({ value, onText, onPick, prefer }: { value: string; onText: (v: string) => void; onPick: (h: Hit) => void; prefer?: CityId }) {
+  const srcs = useMemo(() => sourcesFor(prefer), [prefer]);
+  const SOURCES = srcs.map(([s]) => s);
   const [open, setOpen] = useState(false);
   const [hits, setHits] = useState<Hit[]>([]);
   const [st, setSt] = useState<Record<string, SrcState>>({});
@@ -164,15 +165,15 @@ function BuildingFinder({ value, onText, onPick }: { value: string; onText: (v: 
     let live = true;
     const t = setTimeout(() => {
       setHits([]); setHi(0);
-      const run = (src: HitSource, fn: (q: string) => Promise<Hit[]>) => {
+      const run = (src: string, fn: (q: string) => Promise<Hit[]>) => {
         setSt((x) => ({ ...x, [src]: 'busy' }));
         fn(q).then((h) => { if (!live) return; setHits((x) => [...x.filter((y) => y.source !== src), ...h].sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source))); setSt((x) => ({ ...x, [src]: 'done' })); })
           .catch(() => live && setSt((x) => ({ ...x, [src]: 'fail' })));
       };
-      run('Your buildings', searchSaved); run('Chicago city data', searchChicago); run('New York public data', searchNyc);
+      srcs.forEach(([src, fn]) => run(src, fn));
     }, 350);
     return () => { live = false; clearTimeout(t); };
-  }, [value]);
+  }, [value, srcs]);
   const pick = (h: Hit) => { onPick(h); setOpen(false); typed[1](false); };
   const busy = Object.values(st).some((v) => v === 'busy');
   return (
@@ -205,9 +206,7 @@ function BuildingFinder({ value, onText, onPick }: { value: string; onText: (v: 
             {!busy && !hits.length && <p className="px-4 py-4 text-sm text-primary/55">No match in Civic's databases. Keep typing a name, or enter the numbers yourself.</p>}
           </div>
           <div className="px-4 py-2.5 border-t border-primary/10 text-[11px] text-primary/45 space-y-0.5">
-            {busy && <p>Searching your buildings, Chicago city data and New York public data…</p>}
-            {st['New York public data'] === 'fail' && <p>New York public data could not be reached from this page. It works on civic-energy.com.</p>}
-            <p>Boston, Denver, DC, Washington State and St. Louis: enter the numbers from your benchmarking report.</p>
+            <p>{busy ? 'Searching ' : 'Searched '}your buildings and public data for New York, Boston, Seattle, Denver, DC and Chicago. St. Louis does not publish building data; enter its numbers from your report.</p>
           </div>
         </div>
       )}
@@ -221,8 +220,8 @@ export function BuildingForm({ b, set, fixedCity }: { b: CBuilding; set: (b: CBu
   const [from, setFrom] = useState<string | null>(null);
   return (
     <div className="grid sm:grid-cols-2 gap-4">
-      <Field label="Building name or address"><BuildingFinder value={b.name} onText={(v) => { up({ name: v }); setFrom(null); }} onPick={(h) => {
-        const city = (fixedCity && h.fill.city !== fixedCity) ? h.fill.city! : (h.fill.city || b.city);
+      <Field label="Building name or address"><BuildingFinder prefer={b.city} value={b.name} onText={(v) => { up({ name: v }); setFrom(null); }} onPick={(h) => {
+        const city = h.fill.city || b.city;
         set({ ...blank(city), ...h.fill, city } as CBuilding); setFrom(`${h.source}${h.year ? `, ${h.year}` : ''}`);
       }} /></Field>
       {!fixedCity ? (
