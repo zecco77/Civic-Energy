@@ -6,7 +6,8 @@ import { AppPage, AppHeader, Panel, Stat, SmallBtn, inputCls, Toast, useSession,
 import { BrandSelect } from '../Select';
 import { addRecord, listRecords, updateRecord, deleteRecord, isPermissionError } from '../../lib/backend';
 import { CITIES, City, CityId, cityById, CBuilding, assess, Assessment, MEASURES, MEASURE_NOTE, withMeasures, planCost, SAMPLE, money, num, parseCsv, CSV_TEMPLATE, PRICES } from '../../lib/cities';
-import { ArrowRight, Download, UploadCloud, Plus, Trash2, FileText, AlertTriangle, CheckCircle2, Calendar, ExternalLink, X } from '../../icons';
+import { searchSaved, searchChicago, searchNyc, Hit, HitSource } from '../../lib/finder';
+import { ArrowRight, Search, Loader2, Download, UploadCloud, Plus, Trash2, FileText, AlertTriangle, CheckCircle2, Calendar, ExternalLink, X } from '../../icons';
 
 const STAGE_TONE: Record<string, { bg: string; fg: string }> = {
   Fining: { bg: ACCENT, fg: '#fff' }, Deadline: { bg: '#F3C89A', fg: INK }, Watch: { bg: SAGE, fg: INK }, 'Test bench': { bg: 'rgba(8,46,41,.08)', fg: INK },
@@ -148,12 +149,82 @@ const numIn = (v: number | undefined, set: (n: number | undefined) => void, ph =
   <input type="number" inputMode="decimal" min={0} className={`${inputCls} w-full tabular-nums`} placeholder={ph} value={v ? v : ''} onChange={(e) => set(e.target.value === '' ? undefined : +e.target.value)} />
 );
 
+/* The building name box searches every database Civic can read and fills the form from the pick. */
+type SrcState = 'idle' | 'busy' | 'done' | 'fail';
+const SOURCES: HitSource[] = ['Your buildings', 'Chicago city data', 'New York public data'];
+function BuildingFinder({ value, onText, onPick }: { value: string; onText: (v: string) => void; onPick: (h: Hit) => void }) {
+  const [open, setOpen] = useState(false);
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [st, setSt] = useState<Record<string, SrcState>>({});
+  const [hi, setHi] = useState(0);
+  const typed = useState(false);
+  useEffect(() => {
+    const q = value.trim();
+    if (!typed[0] || q.length < 3) { setHits([]); setSt({}); return; }
+    let live = true;
+    const t = setTimeout(() => {
+      setHits([]); setHi(0);
+      const run = (src: HitSource, fn: (q: string) => Promise<Hit[]>) => {
+        setSt((x) => ({ ...x, [src]: 'busy' }));
+        fn(q).then((h) => { if (!live) return; setHits((x) => [...x.filter((y) => y.source !== src), ...h].sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source))); setSt((x) => ({ ...x, [src]: 'done' })); })
+          .catch(() => live && setSt((x) => ({ ...x, [src]: 'fail' })));
+      };
+      run('Your buildings', searchSaved); run('Chicago city data', searchChicago); run('New York public data', searchNyc);
+    }, 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [value]);
+  const pick = (h: Hit) => { onPick(h); setOpen(false); typed[1](false); };
+  const busy = Object.values(st).some((v) => v === 'busy');
+  return (
+    <div className="relative">
+      <div className="relative">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary/35" />
+        <input className={`${inputCls} w-full pl-9`} placeholder="Search by name or address" value={value} role="combobox" aria-expanded={open && value.trim().length >= 3} aria-autocomplete="list"
+          onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onChange={(e) => { typed[1](true); setOpen(true); onText(e.target.value); }}
+          onKeyDown={(e) => { if (!hits.length) return; if (e.key === 'ArrowDown') { e.preventDefault(); setHi((hi + 1) % hits.length); } if (e.key === 'ArrowUp') { e.preventDefault(); setHi((hi - 1 + hits.length) % hits.length); } if (e.key === 'Enter') { e.preventDefault(); pick(hits[hi]); } if (e.key === 'Escape') setOpen(false); }} />
+        {busy && <Loader2 className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-primary/40" />}
+      </div>
+      {open && typed[0] && value.trim().length >= 3 && (
+        <div role="listbox" className="absolute z-40 left-0 right-0 sm:right-auto sm:w-[min(560px,90vw)] mt-1.5 rounded-2xl bg-white border border-primary/10 shadow-[0_20px_50px_rgba(8,46,41,0.18)] overflow-hidden">
+          <div className="max-h-80 overflow-y-auto">
+            {SOURCES.map((src) => {
+              const list = hits.filter((h) => h.source === src);
+              if (!list.length) return null;
+              return (
+                <div key={src}>
+                  <p className="px-4 pt-3 pb-1 font-geist-mono text-[10px] uppercase tracking-[0.16em] text-primary/45">{src}</p>
+                  {list.map((h) => { const k = hits.indexOf(h); return (
+                    <button key={h.key} type="button" role="option" aria-selected={k === hi} onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setHi(k)} className={`w-full text-left px-4 py-2.5 ${k === hi ? 'bg-primary/[0.05]' : ''}`}>
+                      <span className="block text-sm font-medium truncate">{h.label}</span>
+                      <span className="block text-xs text-primary/50 truncate">{h.sub}{h.year ? ` · ${h.year} data` : ''}</span>
+                    </button>); })}
+                </div>
+              );
+            })}
+            {!busy && !hits.length && <p className="px-4 py-4 text-sm text-primary/55">No match in Civic's databases. Keep typing a name, or enter the numbers yourself.</p>}
+          </div>
+          <div className="px-4 py-2.5 border-t border-primary/10 text-[11px] text-primary/45 space-y-0.5">
+            {busy && <p>Searching your buildings, Chicago city data and New York public data…</p>}
+            {st['New York public data'] === 'fail' && <p>New York public data could not be reached from this page. It works on civic-energy.com.</p>}
+            <p>Boston, Denver, DC, Washington State and St. Louis: enter the numbers from your benchmarking report.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BuildingForm({ b, set, fixedCity }: { b: CBuilding; set: (b: CBuilding) => void; fixedCity?: CityId }) {
   const c = cityById(b.city)!;
   const up = (p: Partial<CBuilding>) => set({ ...b, ...p });
+  const [from, setFrom] = useState<string | null>(null);
   return (
     <div className="grid sm:grid-cols-2 gap-4">
-      <Field label="Building name"><input className={`${inputCls} w-full`} placeholder="e.g. 210 Riverside" value={b.name} onChange={(e) => up({ name: e.target.value })} /></Field>
+      <Field label="Building name or address"><BuildingFinder value={b.name} onText={(v) => { up({ name: v }); setFrom(null); }} onPick={(h) => {
+        const city = (fixedCity && h.fill.city !== fixedCity) ? h.fill.city! : (h.fill.city || b.city);
+        set({ ...blank(city), ...h.fill, city } as CBuilding); setFrom(`${h.source}${h.year ? `, ${h.year}` : ''}`);
+      }} /></Field>
       {!fixedCity ? (
         <Field label="City"><BrandSelect aria-label="City" value={b.city} onChange={(e) => { const id = e.target.value as CityId; set({ ...b, city: id, type: cityById(id)!.types[0].key }); }} className={`${inputCls} w-full`}>{sorted.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.short})</option>)}</BrandSelect></Field>
       ) : <Field label="Address (optional)"><input className={`${inputCls} w-full`} value={b.address || ''} onChange={(e) => up({ address: e.target.value })} /></Field>}
@@ -173,6 +244,7 @@ export function BuildingForm({ b, set, fixedCity }: { b: CBuilding; set: (b: CBu
         <Field label="Standard for this type" hint="From the DC standard table">{numIn(b.standard, (n) => up({ standard: n }))}</Field>
         <Field label="Energy use cut since baseline (%)" hint="20% meets the performance pathway">{numIn(b.reductionPct, (n) => up({ reductionPct: n }))}</Field>
       </>)}
+      {from && <p className="sm:col-span-2 text-xs rounded-xl px-3 py-2" style={{ background: '#E8EEDF', color: '#355E3B' }}>Filled from {from}. Check the numbers against your bills before you rely on them.</p>}
     </div>
   );
 }
