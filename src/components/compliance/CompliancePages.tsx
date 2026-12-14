@@ -5,7 +5,7 @@ import { RAIL, Head, Pill, Photo, Chip } from '../HomeSections';
 import { AppPage, AppHeader, Panel, Stat, SmallBtn, inputCls, Toast, useSession, GOOD, Tag } from '../intel/ui';
 import { BrandSelect } from '../Select';
 import { addRecord, listRecords, updateRecord, deleteRecord, isPermissionError } from '../../lib/backend';
-import { CITIES, City, CityId, cityById, CBuilding, assess, Assessment, MEASURES, MEASURE_NOTE, withMeasures, planCost, SAMPLE, money, num, parseCsv, CSV_TEMPLATE, PRICES, RATES } from '../../lib/cities';
+import { CITIES, City, CityId, cityById, CBuilding, assess, Assessment, MEASURES, MEASURE_NOTE, withMeasures, planCost, SAMPLE, money, num, parseCsv, CSV_TEMPLATE, PRICES, RATES, smallestPlan, daysUntil, nextDate, periodYears } from '../../lib/cities';
 import { sourcesFor, Hit } from '../../lib/finder';
 import { ArrowRight, Search, Loader2, Download, UploadCloud, Plus, Trash2, FileText, AlertTriangle, CheckCircle2, Calendar, ExternalLink, X } from '../../icons';
 
@@ -282,9 +282,11 @@ export function FineChecker({ fixedCity, initialCity }: { fixedCity?: CityId; in
   const session = useSession();
   const nav = useNavigate();
   const [toast, setToast] = useState<string | null>(null);
-  const save = async () => {
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setSaved(false), [b]);
+  const save = async (measures: string[] = []) => {
     if (!session) { nav('/login'); return; }
-    try { await addRecord('compliance', { ...b, name: b.name || `${cityById(b.city)!.name} building`, status: 'active' }); setToast('Saved to your compliance dashboard.'); }
+    try { await addRecord('compliance', { ...b, measures, name: b.name || `${cityById(b.city)!.name} building`, status: 'active' }); setSaved(true); setToast(measures.length ? 'Saved with the plan. Open compliance to adjust it.' : 'Saved to your compliance dashboard.'); }
     catch (e) { setToast(isPermissionError(e) ? 'Saving is blocked by the database rules. Ask the site owner to deploy the latest rules.' : 'Could not save. Try again.'); }
   };
   return (
@@ -292,13 +294,98 @@ export function FineChecker({ fixedCity, initialCity }: { fixedCity?: CityId; in
       <Panel title="Your building" note="Example numbers are filled in. Replace them with yours." right={<button type="button" onClick={() => setB(blank(b.city))} className="text-xs text-primary/55 hover:text-primary">Clear</button>}>
         <BuildingForm b={b} set={setB} fixedCity={fixedCity} />
       </Panel>
-      <Panel title={`Result · ${cityById(b.city)!.law}`} right={<SmallBtn primary onClick={save}><Plus className="w-3.5 h-3.5" />Save to compliance</SmallBtn>}>
+      <Panel title={`Result · ${cityById(b.city)!.law}`} right={<SmallBtn onClick={() => save()}><Plus className="w-3.5 h-3.5" />Save</SmallBtn>}>
         <Result a={a} b={b} />
         <p className="text-[11px] text-primary/45 mt-5 leading-relaxed">An estimate from the city's published rules, not a filing. Energy priced at typical {cityById(b.city)!.name} commercial rates: ${RATES[b.city].kwh}/kWh and ${RATES[b.city].therm}/therm.</p>
         <Link to={`/cities/${b.city}`} className="inline-flex items-center gap-1 text-xs mt-2 hover:underline">How {cityById(b.city)!.name} sets this <ArrowRight className="w-3 h-3" /></Link>
       </Panel>
+      <NextSteps b={b} onSave={save} saved={saved} />
       <Toast msg={toast} onClose={() => setToast(null)} />
     </div>
+  );
+}
+
+/* What to do next, built on B=MAP: Motivation (what is at stake), Ability (the smallest step that works),
+   Prompt (one clear action now), plus a few questions that make a manager think before the board does. */
+type State = 'none' | 'input' | 'over' | 'cliff' | 'safe';
+export function NextSteps({ b, onSave, saved }: { b: CBuilding; onSave?: (measures: string[]) => void; saved?: boolean }) {
+  const a = assess(b), c = a.city, [p0, p1] = a.periods;
+  const needInput = (c.metric === 'eui' && !b.targetEui) || (c.metric === 'score' && (b.score == null || b.standard == null));
+  const state: State = !b.sqft ? 'input' : c.metric === 'none' ? 'none' : needInput ? 'input' : !p0.ok ? 'over' : !p1.ok ? 'cliff' : 'safe';
+  const plan = useMemo(() => (state === 'over' || state === 'cliff') && c.metric !== 'score' ? smallestPlan(b) : null, [b, state]);
+  const after = plan ? assess(withMeasures(b, plan.keys)) : null;
+  const saving = after ? (p1.fine - after.periods[1].fine) + (a.energyCost - after.energyCost) : 0;
+  const nd = nextDate(c);
+  const days = nd ? daysUntil(nd.date) : null;
+  const yrs = periodYears(c);
+  const unit = c.metric === 'emissions' ? 't' : 'kBtu/sf';
+  const headroomPct = p1.limit > 0 && c.metric !== 'score' ? Math.round(((p1.limit - p1.actual) / p1.limit) * 100) : null;
+  const tone = { over: ['#FFF1E3', '#A34B00', ACCENT], cliff: ['#FFF1E3', '#A34B00', ACCENT], safe: ['#E8EEDF', '#355E3B', GOOD], none: ['rgba(8,46,41,.05)', INK, INK], input: ['rgba(8,46,41,.05)', INK, INK] }[state];
+  const yr = (l: string) => l.match(/\d{4}/)?.[0];
+  const from = (l: string) => yr(l) ? `from ${yr(l)}` : `in the ${l.toLowerCase()}`;
+  const nowTxt = c.id === 'denver' ? `Over its ${p0.label}` : 'Over the limit now';
+  const verdict = {
+    over: [`${nowTxt}. About ${money(p0.fine)} a year until it is fixed.`, p1.fine > p0.fine ? `And ${money(p1.fine)} a year ${from(p1.label)}, when the limit tightens.` : 'Fixing it now also protects the next period.'],
+    cliff: [`Under the limit today. ${from(p1.label).replace(/^f/, 'F')}, about ${money(p1.fine)} a year.`, `${p1.label} is the cliff. Planning, quotes and financing usually take 12 to 24 months.`],
+    safe: [`Under both limits${headroomPct != null ? `, with ${headroomPct}% headroom ${yr(p1.label) ? 'in ' + yr(p1.label) : 'for the next cycle'}` : ''}.`, headroomPct != null ? `A ${Math.max(1, headroomPct)}% rise in energy use would put it over. Protect the margin.` : 'Keep it that way: track use every year.'],
+    none: [`No fine in ${c.name} today. The money is in the energy bill.`, `About ${money(a.energyCost)} a year at typical rates. Cities like New York and Boston already fine buildings like this.`],
+    input: [b.sqft ? (c.metric === 'score' ? 'Add the ENERGY STAR score and standard to see the fine.' : `Add the target from your ${c.name} notice to see the fine.`) : 'Find the building or enter its floor area to start.', c.metric === 'eui' ? 'Targets are set building by building. Searching the building fills it in where the city publishes it.' : 'The fine depends on those numbers, so the rest stays blank until then.'],
+  }[state];
+  const questions: string[] = {
+    over: ['Which of these fixes can ride on equipment you already plan to replace?', 'Has the board seen the yearly number, and who owns the decision?', c.id === 'nyc' ? 'Who will certify the next filing, and is the data ready by May 1?' : 'Is your benchmarking data verified for the next report?'],
+    cliff: [`If nothing changes, the board pays ${money(p1.fine * yrs)} over ${yrs === 1 ? 'a year' : yrs + ' years'}. Is that in the capital plan?`, 'When is the boiler, chiller or roof due? Replacing it with the efficient option then costs far less.', 'Is the building on PACE or other financing lists, so work can start before the limit?'],
+    safe: ['What would push the building over: a new tenant, longer hours, a data center?', 'Is the next year\'s data verified and filed on time?', 'Could the margin be sold as a selling point to buyers or lenders?'],
+    none: [`Would this building pass New York's 2030 limits? Run it through the checker.`, 'Which upgrades pay back on the energy bill alone?', 'Is a performance standard being discussed by your city council?'],
+    input: ['Where is the city\'s letter or portal page with the target?', 'Who on the team has the benchmarking login?', 'Do you have the last 12 months of utility bills?'],
+  }[state];
+  const tiles: [string, string, string, boolean][] = [];
+  if (state === 'over' || state === 'cliff') tiles.push(['At stake', money(p1.fine * yrs), `${p1.label}, if nothing changes`, true]);
+  if (state === 'safe' && headroomPct != null) tiles.push(['Headroom', `${num(p1.limit - p1.actual, c.metric === 'emissions' ? 0 : 1)} ${unit}`, `${headroomPct}% below the ${yr(p1.label) || 'next'} limit`, false]);
+  if ((state === 'over' || state === 'cliff') && c.metric !== 'score') tiles.push(['Gap to close', `${num(p1.over, c.metric === 'emissions' ? 0 : 1)} ${unit}`, `${Math.round((p1.over / Math.max(1e-9, p1.actual)) * 100)}% of current ${c.metric === 'emissions' ? 'emissions' : 'energy use'}`, false]);
+  if (state === 'none') tiles.push(['Energy bill', money(a.energyCost), 'A year at typical rates', false]);
+  if (nd && days != null) tiles.push(['Next date', `${days} days`, nd.label, days < 120]);
+  return (
+    <section className="lg:col-span-2 rounded-2xl border border-primary/10 bg-white/70 overflow-hidden">
+      <div className="px-5 md:px-7 py-5 flex items-start gap-3" style={{ background: tone[0] }}>
+        <span className="w-2.5 h-2.5 rounded-full mt-2 shrink-0" style={{ background: tone[2] }} />
+        <div><p className="font-geist text-[20px] md:text-[24px] tracking-tight leading-snug" style={{ color: tone[1] }}>{verdict[0]}</p><p className="text-sm mt-1" style={{ color: tone[1], opacity: 0.8 }}>{verdict[1]}</p></div>
+      </div>
+      {tiles.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-3 border-b border-primary/10">{tiles.map(([l, v, sub, hot], i) => (
+        <div key={l} className={`px-5 md:px-7 py-5 ${i < tiles.length - 1 ? 'sm:border-r border-b sm:border-b-0 border-primary/10' : ''}`}>
+          <p className="font-geist-mono text-[10px] uppercase tracking-[0.16em] text-primary/50">{l}</p>
+          <p className="font-geist text-[28px] tracking-tight mt-1" style={{ color: hot ? ACCENT : INK }}>{v}</p>
+          <p className="text-xs text-primary/55">{sub}</p>
+        </div>))}</div>}
+      <div className="grid lg:grid-cols-[1.25fr_1fr]">
+        <div className="px-5 md:px-7 py-6 lg:border-r border-primary/10">
+          <p className="font-geist-mono text-[10px] uppercase tracking-[0.16em] text-primary/50">{plan ? (plan.closes ? 'The smallest plan that gets it under' : 'The best these upgrades can do') : state === 'safe' ? 'Keep the margin' : state === 'none' ? 'Where the bill comes down' : 'To get a number'}</p>
+          {plan && plan.keys.length > 0 ? (<>
+            <ol className="mt-3 space-y-2">{plan.keys.map((k, i) => { const m = MEASURES.find((x) => x.key === k)!; return (
+              <li key={k} className="flex items-start gap-3 rounded-xl border border-primary/10 bg-white p-3">
+                <span className="w-6 h-6 rounded-full grid place-items-center text-[11px] font-medium shrink-0" style={{ background: SAGE }}>{i + 1}</span>
+                <span className="flex-1"><span className="text-sm font-medium block">{m.label}</span><span className="text-xs text-primary/55">{m.note}</span></span>
+                <span className="text-xs tabular-nums text-primary/60 whitespace-nowrap">{money(m.costSf * b.sqft)}</span>
+              </li>); })}</ol>
+            <p className="text-sm mt-4">{plan.closes ? <>Total about <b>{money(plan.cost)}</b>. It saves about <b>{money(saving)}</b> a year in fines and energy{saving > 0 ? <>, paying back in about <b>{(plan.cost / saving).toFixed(1)} years</b></> : ''}.</> : <>Even all of these leave {money(after!.periods[1].fine)} a year. Plan for deeper work, or budget the balance.</>}</p>
+            <p className="text-[11px] text-primary/45 mt-2">{MEASURE_NOTE}</p>
+          </>) : state === 'safe' ? <ul className="mt-3 space-y-2 text-sm text-primary/75"><li>Check energy use every year against the {yr(p1.label) || 'next'} limit.</li><li>Do the cheapest fix first: a retro-commissioning tune-up, about {money(0.3 * b.sqft)}, usually cuts 5 to 10% and widens the margin.</li><li>File on time. A missed report is fined even when the building is under.</li></ul>
+          : state === 'none' ? <ul className="mt-3 space-y-2 text-sm text-primary/75"><li>A tune-up (about {money(0.3 * b.sqft)}) and LED lighting usually pay back in two to three years.</li><li>Run the same building through New York's rules to see how it would fare under a standard.</li></ul>
+          : <p className="mt-3 text-sm text-primary/70">{c.metric === 'eui' ? `Fill in the target EUI above. ${c.name} publishes it on the owner's notice and portal.` : c.metric === 'score' ? 'Fill in the ENERGY STAR score, the standard for the property type and the energy cut since the baseline.' : 'Search the building by name or address, or enter its floor area and energy use.'}</p>}
+        </div>
+        <div className="px-5 md:px-7 py-6">
+          <p className="font-geist-mono text-[10px] uppercase tracking-[0.16em] text-primary/50">Before the board asks</p>
+          <ul className="mt-3 space-y-2.5">{questions.map((q) => <li key={q} className="flex gap-2.5 text-sm text-primary/75"><span className="text-primary/35 mt-0.5">?</span>{q}</li>)}</ul>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {onSave && (saved ? <SmallBtn to="/compliance" primary>Open in compliance<ArrowRight className="w-3.5 h-3.5" /></SmallBtn>
+              : <SmallBtn primary onClick={() => onSave(plan?.keys || [])}>{state === 'over' || state === 'cliff' ? 'Save with this plan' : state === 'safe' ? 'Track this building' : 'Save to compliance'}</SmallBtn>)}
+            {(state === 'over' || state === 'cliff') && <SmallBtn to="/contractors">Get quotes</SmallBtn>}
+            {state === 'none' && <SmallBtn to="/check?city=nyc">Try New York rules</SmallBtn>}
+            <SmallBtn to={`/cities/${c.id}`}>{c.short} rules</SmallBtn>
+          </div>
+          {onSave && !saved && <p className="text-[11px] text-primary/45 mt-2">Saving adds a deadline reminder and puts it in the board report.</p>}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -454,7 +541,8 @@ function PlanPanel({ b, demo, onSave, onDelete }: { b: CBuilding; demo: boolean;
     <Panel title={`Plan · ${b.name}`} note={`${before.city.law} · ${num(b.sqft)} sq ft`} right={<div className="flex gap-2"><SmallBtn primary onClick={() => onSave(m)}>Save plan</SmallBtn><SmallBtn onClick={onDelete}><Trash2 className="w-3.5 h-3.5" />Remove</SmallBtn></div>}>
       <div className="grid lg:grid-cols-[1fr_1fr] gap-6">
         <div>
-          <p className="font-geist-mono text-[10px] uppercase tracking-[0.16em] text-primary/50 mb-3">Upgrades</p>
+          <div className="flex items-center justify-between gap-2 mb-3"><p className="font-geist-mono text-[10px] uppercase tracking-[0.16em] text-primary/50">Upgrades</p>
+            {!before.periods[1].ok && <button type="button" onClick={() => setM(smallestPlan(b).keys)} className="text-xs underline underline-offset-4">Suggest the smallest plan</button>}</div>
           <div className="space-y-2">{MEASURES.map((x) => {
             const on = m.includes(x.key);
             return (

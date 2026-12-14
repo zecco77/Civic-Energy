@@ -328,3 +328,30 @@ export function parseCsv(text: string): CBuilding[] {
   }).filter((b) => b.sqft > 0);
 }
 export const CSV_TEMPLATE = 'name,address,city,type,sqft,kwh,therms,oil_gal,steam_kbtu,target_eui,target_eui_next\nRiverside Co-op,Upper West Side,nyc,R-2,62000,520000,54000,0,0,,\nUnion Station Lofts,LoDo,denver,multifamily,71000,690000,31000,0,0,58,48\n';
+
+/* ---------- Next steps: the smallest plan that gets a building under its next limit ---------- */
+export function gapOf(b: CBuilding) { const p = assess(b).periods[1]; return p.limit > 0 && (assess(b).city.metric === 'emissions' || assess(b).city.metric === 'eui') ? p.over : 0; }
+
+/* Greedy: keep adding the upgrade that removes the most gap per dollar until the building is under. */
+export function smallestPlan(b: CBuilding): { keys: string[]; cost: number; closes: boolean } {
+  const keys: string[] = [];
+  let cur = gapOf(b);
+  if (cur <= 0) return { keys, cost: 0, closes: true };
+  while (cur > 0) {
+    let best: { k: string; v: number; g: number } | null = null;
+    for (const m of MEASURES) {
+      if (keys.includes(m.key)) continue;
+      const g = gapOf(withMeasures(b, [...keys, m.key]));
+      const v = (cur - g) / Math.max(1, m.costSf * b.sqft);
+      if (cur - g > 0 && (!best || v > best.v)) best = { k: m.key, v, g };
+    }
+    if (!best) break;
+    keys.push(best.k); cur = best.g;
+  }
+  return { keys, cost: planCost(b, keys), closes: cur <= 0 };
+}
+
+export const daysUntil = (iso: string) => Math.ceil((new Date(iso + 'T12:00:00').getTime() - Date.now()) / 864e5);
+export const nextDate = (c: City) => c.deadlines.find((d) => daysUntil(d.date) > 0) || null;
+/* Length of the next period, in years, for the exposure figure. */
+export const periodYears = (c: City) => c.id === 'nyc' || c.id === 'boston' ? 5 : c.id === 'denver' ? 4 : 1;
