@@ -140,6 +140,11 @@ export function CityDetail() {
 }
 
 /* ================= Fine checker (shared) ================= */
+/* Example numbers to start from: the city's sample building, or a typical 80,000 sq ft building where there is none (St. Louis). */
+const starter = (city: CityId): CBuilding => {
+  const s = SAMPLE.find((x) => x.city === city);
+  return s ? { ...s, id: undefined, name: '' } : { ...blank(city), sqft: 80000, kwh: 1100000, therms: 40000 };
+};
 const blank = (city: CityId): CBuilding => ({ name: '', address: '', city, type: cityById(city)!.types[0].key, sqft: 0, kwh: 0, therms: 0, oilGal: 0, steamKbtu: 0 });
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -276,8 +281,8 @@ export function Result({ a, b }: { a: Assessment; b: CBuilding }) {
 
 export function FineChecker({ fixedCity, initialCity }: { fixedCity?: CityId; initialCity?: CityId }) {
   const city = fixedCity || initialCity || 'nyc';
-  const [b, setB] = useState<CBuilding>(() => ({ ...SAMPLE.find((s) => s.city === city)!, id: undefined, name: '' }));
-  useEffect(() => { if (!fixedCity && initialCity && b.city !== initialCity) setB({ ...SAMPLE.find((s) => s.city === initialCity)!, id: undefined, name: '' }); }, [initialCity]);
+  const [b, setB] = useState<CBuilding>(() => starter(city));
+  useEffect(() => { if (!fixedCity && initialCity && b.city !== initialCity) setB(starter(initialCity)); }, [initialCity]);
   const a = useMemo(() => assess(b), [b]);
   const session = useSession();
   const nav = useNavigate();
@@ -329,7 +334,7 @@ export function NextSteps({ b, onSave, saved }: { b: CBuilding; onSave?: (measur
     cliff: [`Under the limit today. ${from(p1.label).replace(/^f/, 'F')}, about ${money(p1.fine)} a year.`, `${p1.label} is the cliff. Planning, quotes and financing usually take 12 to 24 months.`],
     safe: [`Under both limits${headroomPct != null ? `, with ${headroomPct}% headroom ${yr(p1.label) ? 'in ' + yr(p1.label) : 'for the next cycle'}` : ''}.`, headroomPct != null ? `A ${Math.max(1, headroomPct)}% rise in energy use would put it over. Protect the margin.` : 'Keep it that way: track use every year.'],
     none: [`No fine in ${c.name} today. The money is in the energy bill.`, `About ${money(a.energyCost)} a year at typical rates. Cities like New York and Boston already fine buildings like this.`],
-    input: [b.sqft ? (c.metric === 'score' ? 'Add the ENERGY STAR score and standard to see the fine.' : `Add the target from your ${c.name} notice to see the fine.`) : 'Find the building or enter its floor area to start.', c.metric === 'eui' ? 'Targets are set building by building. Searching the building fills it in where the city publishes it.' : 'The fine depends on those numbers, so the rest stays blank until then.'],
+    input: [b.sqft ? (c.metric === 'score' ? 'Add the ENERGY STAR score and standard to see the fine.' : `Add the target from your ${c.name} notice to see the fine.`) : 'Find the building or enter its floor area to start.', c.metric === 'eui' ? (c.id === 'stl' ? 'St. Louis sets a standard EUI for each property type in its city table. Enter the one for this building.' : 'Targets are set building by building. Searching the building fills it in where the city publishes it.') : 'The fine depends on those numbers, so the rest stays blank until then.'],
   }[state];
   const questions: string[] = {
     over: ['Which of these fixes can ride on equipment you already plan to replace?', 'Has the board seen the yearly number, and who owns the decision?', c.id === 'nyc' ? 'Who will certify the next filing, and is the data ready by May 1?' : 'Is your benchmarking data verified for the next report?'],
