@@ -1,663 +1,190 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ProfileSettings, ProfileRecords } from './ProfileExtras';
-import { onSession, getProfile, listPortfolio, addPortfolio, updatePortfolio, deletePortfolio, signOutUser, mode } from '../lib/backend';
-import { 
-  User as UserIcon, 
-  LogOut, 
-  Building2, 
-  Plus, 
-  Activity, 
-  Star, 
-  Settings, 
-  CreditCard, 
-  Bell,
-  LayoutDashboard,
-  Zap,
-  X,
-  Edit2,
-  Trash2,
-  FileText
-} from '../icons';
-import { cn } from '../lib/utils';
-import { formatCurrency } from '../services/financials';
+import { getProfile, listPortfolio, addPortfolio, updatePortfolio, deletePortfolio, signOutUser, listRecords, PortfolioRecord } from '../lib/backend';
 import { BenchmarkingData } from '../services/chicagoData';
-import { BrandSelect } from './Select';
+import { AppPage, AppHeader, Panel, Stat, SmallBtn, inputCls, Toast, useSession, Tag } from './intel/ui';
+import { loadBuildings, matches, Building } from '../lib/intel';
+import { CBuilding, assess, cityById, money, num, CityId } from '../lib/cities';
+import { ArrowRight, Plus, Trash2, Pencil, Search, LogOut, Calendar } from '../icons';
 
-interface PortfolioItem {
-  id: string;
-  buildingId: string;
-  propertyName: string;
-  address: string;
-  addedAt: any;
-  energyScore?: number;
-  type?: string;
-  sqft?: string;
-  latitude?: string;
-  longitude?: string;
-  financials?: {
-    savingsPotential: number;
-    totalAnnualCost: number;
-  };
-  customName?: string;
-}
+const ACCENT = '#FF7500', INK = '#082E29';
+const TABS = [['overview', 'Overview'], ['buildings', 'Saved buildings'], ['records', 'Plans and records'], ['settings', 'Account']] as const;
+type Tab = typeof TABS[number][0];
+const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-interface ProfilePageProps {
-  onSelect?: (building: BenchmarkingData) => void;
-}
-
-export function ProfilePage({ onSelect }: ProfilePageProps) {
-  const [user, setUser] = useState<{ uid: string; displayName: string; email: string } | null>(null);
-  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeNav, setActiveNav] = useState('portfolio');
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<PortfolioItem | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+export function ProfilePage({ onSelect }: { onSelect?: (b: BenchmarkingData) => void }) {
+  const session = useSession();
   const navigate = useNavigate();
+  const [q, setQ] = useSearchParams();
+  const tab = (TABS.find(([k]) => k === q.get('tab'))?.[0] || 'overview') as Tab;
+  const setTab = (t: Tab) => setQ(t === 'overview' ? {} : { tab: t });
 
-  // Modal form state
-  const [formData, setFormData] = useState({
-    propertyName: '',
-    address: '',
-    type: 'Office',
-    sqft: '',
-    energyScore: ''
-  });
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('');
+  const [saved, setSaved] = useState<PortfolioRecord[] | null>(null);
+  const [comp, setComp] = useState<CBuilding[] | null>(null);
+  const [index, setIndex] = useState<Building[] | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const fetchPortfolio = async (_uid: string) => {
-    try {
-      const records = await listPortfolio();
-      const items: PortfolioItem[] = [];
-      records.forEach((data: any) => {
-        items.push({
-          id: data.id,
-          buildingId: data.buildingId,
-          propertyName: data.customName || data.propertyName,
-          address: data.address,
-          addedAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
-          energyScore: data.energyStarScore,
-          type: data.propertyType,
-          sqft: data.sqFt?.toString(),
-          financials: {
-            savingsPotential: (data.sqFt || 0) * 1.5, // Mock savings calculation
-            totalAnnualCost: (data.sqFt || 0) * 3.0 // Mock cost calculation
-          }
-        });
-      });
-      setPortfolio(items.sort((a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
-
-    } catch (error) {
-      console.error('Could not load portfolio:', error);
-    } finally {
-      setLoading(false);
-    }
+  const reload = () => {
+    listPortfolio().then((r) => setSaved(r)).catch(() => setSaved([]));
+    listRecords('compliance').then((r) => setComp(r as any)).catch(() => setComp([]));
   };
-
   useEffect(() => {
-    const stop = onSession(async (s) => {
-      if (s) {
-        const profile = await getProfile().catch(() => null);
-        const name = profile ? `${profile.firstName || ''} ${profile.lastName || ''}`.trim() : '';
-        setUser({ uid: s.id, displayName: name || s.name, email: s.email });
-        fetchPortfolio(s.id);
-      } else {
-        navigate('/login');
-      }
-    });
+    if (session === null) { navigate('/login'); return; }
+    if (!session) return;
+    getProfile().then((p: any) => { setName(`${p?.firstName || ''}`.trim() || session.name?.split(' ')[0] || ''); setRole([p?.role, p?.company].filter(Boolean).join(' · ')); }).catch(() => setName(session.name?.split(' ')[0] || ''));
+    reload();
+    loadBuildings().then(setIndex).catch(() => setIndex([]));
+  }, [session?.id, session === null]);
 
-    return () => stop();
-  }, [navigate]);
+  const byId = useMemo(() => new Map((index || []).map((b) => [b.id, b])), [index]);
+  const rows = (saved || []).map((r) => ({ r, b: byId.get(r.buildingId) || null }));
+  const assessed = (comp || []).map((b) => ({ b, a: assess(b) }));
+  const fineNext = assessed.reduce((s, x) => s + x.a.periods[1].fine, 0);
+  const overNext = assessed.filter((x) => x.a.city.metric !== 'none' && !x.a.periods[1].ok);
+  const spend = rows.reduce((s, x) => s + (x.b?.annualCost || 0), 0);
+  const cities = [...new Set([...(comp || []).map((b) => b.city), ...rows.map((x) => x.b?.city).filter(Boolean)] as string[])];
+  const deadlines = cities.map((c) => cityById(c)).filter(Boolean).flatMap((c) => c!.deadlines.map((d) => ({ ...d, city: c! })))
+    .filter((d) => d.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
 
-  const stats = useMemo(() => {
-    const displayPortfolio = portfolio;
-    const totalBuildings = displayPortfolio.length;
-    const avgEnergyStar = totalBuildings > 0 
-      ? Math.round(displayPortfolio.reduce((acc, curr) => acc + (curr.energyScore || 0), 0) / totalBuildings)
-      : 0;
-    const totalSavings = displayPortfolio.reduce((acc, curr) => acc + (curr.financials?.savingsPotential || 0), 0);
+  const steps: { t: string; d: string; to: string; hot?: boolean }[] = [];
+  overNext.sort((x, y) => y.a.periods[1].fine - x.a.periods[1].fine).slice(0, 2).forEach(({ b, a }) => steps.push({ t: `Plan for ${b.name}`, d: `${money(a.periods[1].fine)} a year under ${a.city.short} from ${a.periods[1].label.match(/\d{4}/)?.[0] || 'the next cycle'}, if nothing changes.`, to: '/compliance', hot: true }));
+  const untracked = rows.filter((x) => x.b && !(comp || []).some((c) => c.name === x.b!.name));
+  if (untracked.length) steps.push({ t: `Check ${untracked[0].b!.name} against its city's law`, d: `${untracked.length} saved ${untracked.length === 1 ? 'building is' : 'buildings are'} not in compliance tracking yet.`, to: `/check?city=${untracked[0].b!.city}` });
+  if (!(comp || []).length) steps.push({ t: 'Check your first building\'s fine', d: 'Search it by name or address in any of seven cities. Free, no card.', to: '/check' });
+  if ((comp || []).length) steps.push({ t: 'Send the board report', d: 'Fines with and without each plan, ready to print or save as a PDF.', to: '/compliance/report' });
+  if (!(saved || []).length) steps.push({ t: 'Save the buildings you manage', d: 'Search 54,000 buildings in six cities and keep them in one list.', to: '/profile?tab=buildings' });
 
-    return { totalBuildings, avgEnergyStar, totalSavings };
-  }, [portfolio]);
-
-  const handleSignOut = async () => {
-    try {
-      await signOutUser();
-      navigate('/');
-    } catch (err) {
-      console.error("Failed to sign out:", err);
-    }
-  };
-
-  const handleViewDashboard = (item: PortfolioItem) => {
-    if (onSelect) {
-      const mockBuilding: BenchmarkingData = {
-        id: item.buildingId,
-        row_id: item.buildingId,
-        property_name: item.propertyName,
-        address: item.address,
-        primary_property_type: item.type || 'Unknown',
-        year_built: '',
-        gross_floor_area_buildings_sq_ft: item.sqft || '0',
-        energy_star_score: item.energyScore?.toString() || '',
-        site_eui_kbtu_sq_ft: '',
-        source_eui_kbtu_sq_ft: '',
-        total_ghg_emissions_metric_tons_co2e: '',
-        latitude: item.latitude || '',
-        longitude: item.longitude || ''
-      };
-      onSelect(mockBuilding);
-    }
-  };
-
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    {
-      try {
-        await deletePortfolio(id);
-        setPortfolio(prev => prev.filter(item => item.id !== id));
-      } catch (error) {
-        console.error("Error deleting building:", error);
-      }
-    }
-  };
-
-  const openEditModal = (item: PortfolioItem, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditingItem(item);
-    setFormData({
-      propertyName: item.propertyName,
-      address: item.address,
-      type: item.type || 'Office',
-      sqft: item.sqft || '',
-      energyScore: item.energyScore?.toString() || ''
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const handleEditSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingItem) return;
-    setIsSubmitting(true);
-    try {
-      await updatePortfolio(editingItem.id, {
-        customName: formData.propertyName,
-        address: formData.address,
-        propertyType: formData.type,
-        sqFt: parseFloat(formData.sqft) || 0,
-        energyStarScore: parseFloat(formData.energyScore) || 0
-      });
-      setPortfolio(prev => prev.map(item => 
-        item.id === editingItem.id 
-          ? { ...item, propertyName: formData.propertyName, address: formData.address, type: formData.type, sqft: formData.sqft, energyScore: parseFloat(formData.energyScore) || 0 }
-          : item
-      ));
-      setIsEditModalOpen(false);
-    } catch (error) {
-      console.error("Error updating building:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleAddBuilding = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    
-    setIsSubmitting(true);
-    setAddError(null);
-    try {
-      const buildingId = `manual-${Date.now()}`;
-      
-      const sqftNum = parseInt(formData.sqft.toString().replace(/,/g, '')) || 0;
-      // Rough estimation for savings potential based on sqft and type
-      const estimatedSavings = sqftNum * 0.75; 
-      const estimatedCost = sqftNum * 3.5;
-
-      const newBuilding = {
-        buildingId: buildingId,
-        propertyName: formData.propertyName,
-        address: formData.address,
-        propertyType: formData.type,
-        sqFt: sqftNum,
-        energyStarScore: parseInt(formData.energyScore) || 0,
-        customName: formData.propertyName
-      };
-      
-      let actualId = '';
-      
-      actualId = await addPortfolio(newBuilding);
-
-      const newItem: PortfolioItem = {
-        id: actualId,
-        buildingId: buildingId,
-        propertyName: formData.propertyName,
-        address: formData.address,
-        energyScore: parseInt(formData.energyScore) || 0,
-        type: formData.type,
-        sqft: sqftNum.toString(),
-        financials: {
-          savingsPotential: estimatedSavings,
-          totalAnnualCost: estimatedCost
-        },
-        addedAt: new Date().toISOString()
-      };
-
-      setPortfolio(prev => [newItem, ...prev]);
-      setIsAddModalOpen(false);
-      setFormData({ propertyName: '', address: '', type: 'Office', sqft: '', energyScore: '' });
-    } catch (error: any) {
-      console.error('Failed to add building:', error);
-      setAddError(error instanceof Error ? error.message : "An unknown error occurred");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (!user) return null;
-
-  const initials = user.displayName 
-    ? user.displayName.split(' ').map(n => n[0]).join('').toUpperCase()
-    : 'JD';
-
-  const navItems = [
-    { id: 'portfolio', label: 'My Portfolio', icon: LayoutDashboard },
-    { id: 'billing', label: 'Reports & agreements', icon: FileText },
-    { id: 'settings', label: 'Account settings', icon: Settings },
-  ];
-
-  const displayPortfolio = portfolio;
+  const loading = session === undefined || saved === null || comp === null;
 
   return (
-    <div className="min-h-screen bg-bg py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          
-          {/* Sidebar */}
-          <aside className="lg:w-72 shrink-0">
-            <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-6 flex flex-col min-h-[600px]">
-              {/* User Profile Card */}
-              <div className="flex items-center gap-4 mb-10">
-                <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold text-lg shrink-0">
-                  {initials}
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-primary leading-tight">{user.displayName || 'John Doe'}</h2>
-                  <p className="text-sm text-primary/40 font-medium">Property Manager</p>
-                </div>
-              </div>
-
-              {/* Navigation */}
-              <nav className="space-y-2 flex-grow">
-                {navItems.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveNav(item.id)}
-                    className={cn(
-                      "w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all",
-                      activeNav === item.id
-                        ? "bg-primary/10 text-primary"
-                        : "text-primary/60 hover:bg-black/5 hover:text-primary"
-                    )}
-                  >
-                    <item.icon className={cn("w-5 h-5", activeNav === item.id ? "text-primary" : "text-primary/40")} />
-                    {item.label}
-                  </button>
-                ))}
-              </nav>
-
-              {/* Sign Out */}
-              <div className="pt-6 mt-6 border-t border-black/5">
-                {mode() === 'claude' && <p className="text-xs text-primary/50 px-4 mb-3">Signed in with your Claude account. Your data is private to you.</p>}
-                <button
-                  onClick={handleSignOut}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-rose-500 hover:bg-rose-50 transition-colors"
-                >
-                  <LogOut className="w-5 h-5" />
-                  Sign out
-                </button>
-              </div>
-            </div>
-          </aside>
-
-          {/* Main Content */}
-          <main className="flex-grow space-y-8">
-            {activeNav === 'portfolio' && (
-              <>
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                  <h1 className="text-2xl font-bold text-primary">My Portfolio</h1>
-                  <button 
-                    onClick={() => setIsAddModalOpen(true)}
-                    className="bg-primary text-white px-6 py-2.5 rounded-full text-sm font-bold hover:bg-black transition-colors shadow-sm flex items-center gap-2"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Add Building
-                  </button>
-                </div>
-
-                {/* Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-8">
-                    <div className="flex items-center gap-3 text-primary/40 font-semibold text-sm mb-4">
-                      <Building2 className="w-5 h-5" />
-                      Total Buildings
-                    </div>
-                    <div className="text-5xl font-bold text-primary tracking-tight">{stats.totalBuildings}</div>
-                  </div>
-                  <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-8">
-                    <div className="flex items-center gap-3 text-primary/40 font-semibold text-sm mb-4">
-                      <Activity className="w-5 h-5" />
-                      Avg. ENERGY STAR
-                    </div>
-                    <div className="text-5xl font-bold text-primary tracking-tight">{stats.avgEnergyStar}</div>
-                  </div>
-                  <div className="bg-white rounded-[32px] shadow-sm border border-black/5 p-8">
-                    <div className="flex items-center gap-3 text-primary/40 font-semibold text-sm mb-4">
-                      <Zap className="w-5 h-5" />
-                      Total Savings Potential
-                    </div>
-                    <div className="text-4xl font-bold text-primary tracking-tight">{formatCurrency(stats.totalSavings)}</div>
-                  </div>
-                </div>
-
-                {/* Portfolio Table */}
-                <div className="bg-white rounded-[32px] shadow-sm border border-black/5 overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-bg/50">
-                          <th className="px-8 py-5 text-xs font-bold text-primary/40 uppercase tracking-wider">Property</th>
-                          <th className="px-6 py-5 text-xs font-bold text-primary/40 uppercase tracking-wider">Type</th>
-                          <th className="px-6 py-5 text-xs font-bold text-primary/40 uppercase tracking-wider text-center">ENERGY STAR</th>
-                          <th className="px-6 py-5 text-xs font-bold text-primary/40 uppercase tracking-wider">Est. Savings</th>
-                          <th className="px-8 py-5 text-xs font-bold text-primary/40 uppercase tracking-wider text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-black/5">
-                        {displayPortfolio.map((item) => (
-                          <tr key={item.id} className="hover:bg-bg/30 transition-colors group">
-                            <td className="px-8 py-6">
-                              <div className="font-bold text-primary group-hover:text-primary transition-colors">{item.propertyName}</div>
-                            </td>
-                            <td className="px-6 py-6 text-primary/60 font-medium">{item.type || 'Office'}</td>
-                            <td className="px-6 py-6 text-center">
-                              <span className={cn(
-                                "inline-flex items-center justify-center w-10 h-7 rounded-full text-xs font-bold",
-                                (item.energyScore || 0) >= 70 ? "bg-primary/10 text-primary" :
-                                (item.energyScore || 0) >= 50 ? "bg-amber-50 text-amber-600" :
-                                "bg-rose-50 text-rose-500"
-                              )}>
-                                {item.energyScore || 45}
-                              </span>
-                            </td>
-                            <td className="px-6 py-6 font-bold text-primary">
-                              {formatCurrency(item.financials?.savingsPotential || 84500)}
-                            </td>
-                            <td className="px-8 py-6 text-right">
-                              <div className="flex items-center justify-end gap-3">
-                                <button 
-                                  onClick={() => handleViewDashboard(item)}
-                                  className="text-blue-500 font-bold text-sm hover:underline"
-                                >
-                                  View Dashboard
-                                </button>
-                                <button
-                                  onClick={(e) => openEditModal(item, e)}
-                                  className="p-2 text-primary/40 hover:text-primary hover:bg-black/5 rounded-lg transition-colors"
-                                  title="Edit Building"
-                                >
-                                  <Edit2 className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={(e) => handleDelete(item.id, e)}
-                                  className="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                                  title="Remove Building"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {activeNav === 'settings' && <ProfileSettings email={user.email || ''} />}
-
-            {activeNav === 'billing' && <ProfileRecords />}
-          </main>
+    <AppPage>
+      <AppHeader eyebrow={`My profile${role ? ' · ' + role : ''}`} title={name ? `Hello, ${name}.` : 'Your buildings and plans.'}
+        lead="Your saved buildings, the fines they face under their city's law, and what to do next."
+        right={<>
+          <SmallBtn primary onClick={() => setTab('buildings')}><Plus className="w-3.5 h-3.5" />Add building</SmallBtn>
+          <SmallBtn to="/compliance">Compliance</SmallBtn>
+          <SmallBtn onClick={async () => { await signOutUser().catch(() => {}); navigate('/'); }}><LogOut className="w-3.5 h-3.5" />Sign out</SmallBtn>
+        </>} />
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-8 space-y-5">
+        <div className="flex flex-wrap gap-2" role="tablist">
+          {TABS.map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`h-9 px-4 rounded-full text-[13px] font-medium border transition-colors ${tab === k ? 'text-white border-transparent' : 'border-primary/15 bg-white hover:border-primary/35'}`} style={tab === k ? { background: INK } : {}}>{l}</button>
+          ))}
         </div>
+
+        {loading ? <Panel><p className="text-sm text-primary/50">Loading your workspace…</p></Panel> : tab === 'overview' ? (<>
+          <Panel><div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <Stat label="Saved buildings" value={saved!.length} sub={`${cities.length} ${cities.length === 1 ? 'city' : 'cities'}`} />
+            <Stat label="In compliance tracking" value={comp!.length} sub={overNext.length ? `${overNext.length} need a plan` : 'None over the next limit'} tone={overNext.length ? 'orange' : comp!.length ? 'green' : undefined} />
+            <Stat label="Fines next period" value={money(fineNext)} sub="Per year, if nothing changes" tone={fineNext ? 'orange' : undefined} />
+            <Stat label="Energy spend" value={spend ? money(spend) : '·'} sub="Saved buildings, modeled at local rates" />
+          </div></Panel>
+          <div className="grid lg:grid-cols-[1.3fr_1fr] gap-5">
+            <Panel title="What to do next" note="Ordered by what costs the most to leave alone">
+              <ol className="space-y-2">{steps.slice(0, 4).map((s, i) => (
+                <li key={s.t}><Link to={s.to} className="group flex items-start gap-3 rounded-xl border border-primary/10 bg-white p-4 hover:border-primary/30 transition-colors">
+                  <span className="w-6 h-6 rounded-full grid place-items-center text-[11px] font-medium shrink-0 text-white" style={{ background: s.hot ? ACCENT : INK }}>{i + 1}</span>
+                  <span className="flex-1"><span className="text-sm font-medium block">{s.t}</span><span className="text-xs text-primary/55">{s.d}</span></span>
+                  <ArrowRight className="w-4 h-4 mt-1 text-primary/40 group-hover:text-primary" />
+                </Link></li>))}</ol>
+            </Panel>
+            <Panel title="Upcoming deadlines" note={cities.length ? 'For the cities your buildings are in' : 'Add a building to see its deadlines'}>
+              {deadlines.length ? <ol className="border-l border-dashed border-primary/25 ml-1">{deadlines.map((d) => (
+                <li key={d.city.id + d.date + d.label} className="pl-4 pb-4 relative"><span className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full" style={{ background: ACCENT }} />
+                  <p className="text-sm font-medium">{fmtDate(d.date)} · {d.city.name}</p><p className="text-xs text-primary/55">{d.label}</p></li>))}</ol>
+                : <p className="text-sm text-primary/55">No dates yet.</p>}
+              <Link to="/cities" className="inline-flex items-center gap-1 text-xs hover:underline"><Calendar className="w-3 h-3" />Every city's rules</Link>
+            </Panel>
+          </div>
+          <SavedTable rows={rows.slice(0, 5)} onSelect={onSelect} compact onMore={() => setTab('buildings')} total={rows.length} reload={reload} setToast={setToast} />
+        </>) : tab === 'buildings' ? (<>
+          <AddBuilding index={index} saved={saved!} onAdded={(n) => { setToast(`${n} saved.`); reload(); }} />
+          <SavedTable rows={rows} onSelect={onSelect} reload={reload} setToast={setToast} total={rows.length} />
+        </>) : tab === 'records' ? <ProfileRecords /> : <ProfileSettings email={session?.email || ''} />}
       </div>
-
-      {/* Add Building Modal */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between p-6 border-b border-black/5">
-              <h2 className="text-xl font-bold text-primary">Add Building Manually</h2>
-              <button 
-                onClick={() => setIsAddModalOpen(false)}
-                className="text-primary/40 hover:text-primary transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            
-            <form onSubmit={handleAddBuilding} className="p-6 space-y-4">
-              {addError && <div className="p-3 bg-red-100 text-red-600 rounded-lg text-sm">{addError}</div>}
-              <div>
-                <label className="block text-sm font-bold text-primary mb-1.5">Property Name</label>
-                <input 
-                  type="text" 
-                  required
-                  value={formData.propertyName}
-                  onChange={(e) => setFormData({...formData, propertyName: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="e.g. Willis Tower"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-bold text-primary mb-1.5">Address</label>
-                <input 
-                  type="text" 
-                  required
-                  value={formData.address}
-                  onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="e.g. 233 S Wacker Dr, Chicago, IL"
-                />
-              </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-bold text-primary mb-1.5">Property Type</label>
-                  <BrandSelect 
-                    value={formData.type}
-                    onChange={(e) => setFormData({...formData, type: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all bg-white"
-                  >
-                    <option value="Office">Office</option>
-                    <option value="Multifamily">Multifamily</option>
-                    <option value="Retail">Retail</option>
-                    <option value="Mixed Use">Mixed Use</option>
-                    <option value="Industrial">Industrial</option>
-                    <option value="Other">Other</option>
-                  </BrandSelect>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-bold text-primary mb-1.5">Area</label>
-                  <input 
-                    type="number" 
-                    required
-                    value={formData.sqft}
-                    onChange={(e) => setFormData({...formData, sqft: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                    placeholder="e.g. 150000"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-primary mb-1.5">ENERGY STAR Score (Optional)</label>
-                <input 
-                  type="number" 
-                  min="1" 
-                  max="100"
-                  value={formData.energyScore}
-                  onChange={(e) => setFormData({...formData, energyScore: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="1-100"
-                />
-              </div>
-
-              <div className="pt-4 flex gap-3">
-                <button 
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl font-bold text-primary hover:bg-black/5 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 bg-primary text-white px-4 py-2.5 rounded-xl font-bold hover:bg-black transition-colors disabled:opacity-50 flex items-center justify-center"
-                >
-                  {isSubmitting ? (
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  ) : (
-                    'Add Building'
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {/* Edit Building Modal */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between p-6 border-b border-black/5">
-              <h2 className="text-xl font-bold text-primary">Edit Building</h2>
-              <button 
-                onClick={() => setIsEditModalOpen(false)}
-                className="text-primary/40 hover:text-primary transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            
-            <form onSubmit={handleEditSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-bold text-primary mb-1.5">Property Name</label>
-                <input 
-                  type="text" 
-                  required
-                  value={formData.propertyName}
-                  onChange={(e) => setFormData({...formData, propertyName: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="e.g. Willis Tower"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-bold text-primary mb-1.5">Address</label>
-                <input 
-                  type="text" 
-                  required
-                  value={formData.address}
-                  onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="e.g. 233 S Wacker Dr, Chicago, IL"
-                />
-              </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-bold text-primary mb-1.5">Property Type</label>
-                  <BrandSelect 
-                    value={formData.type}
-                    onChange={(e) => setFormData({...formData, type: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all bg-white"
-                  >
-                    <option value="Office">Office</option>
-                    <option value="Multifamily">Multifamily</option>
-                    <option value="Retail">Retail</option>
-                    <option value="Mixed Use">Mixed Use</option>
-                    <option value="Industrial">Industrial</option>
-                    <option value="Other">Other</option>
-                  </BrandSelect>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-bold text-primary mb-1.5">Area (sqft)</label>
-                  <input 
-                    type="number" 
-                    required
-                    value={formData.sqft}
-                    onChange={(e) => setFormData({...formData, sqft: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                    placeholder="e.g. 150000"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-primary mb-1.5">ENERGY STAR Score (Optional)</label>
-                <input 
-                  type="number" 
-                  min="1" 
-                  max="100"
-                  value={formData.energyScore}
-                  onChange={(e) => setFormData({...formData, energyScore: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="1-100"
-                />
-              </div>
-
-              <div className="pt-4 flex gap-3">
-                <button 
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl font-bold text-primary hover:bg-black/5 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 bg-primary text-white px-4 py-2.5 rounded-xl font-bold hover:bg-black transition-colors disabled:opacity-50 flex items-center justify-center"
-                >
-                  {isSubmitting ? (
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  ) : (
-                    'Save Changes'
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <Toast msg={toast} onClose={() => setToast(null)} />
+    </AppPage>
   );
 }
 
+/* Search all six cities and save a building in one click. */
+function AddBuilding({ index, saved, onAdded }: { index: Building[] | null; saved: PortfolioRecord[]; onAdded: (name: string) => void }) {
+  const [term, setTerm] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const have = new Set(saved.map((s) => s.buildingId));
+  const hits = useMemo(() => (index && term.trim().length >= 3 ? index.filter((b) => matches(b, term)).slice(0, 8) : []), [index, term]);
+  const add = async (b: Building) => {
+    setBusy(b.id);
+    try {
+      await addPortfolio({ buildingId: b.id, propertyName: b.name, address: b.address, propertyType: b.type, sqFt: b.sqft, yearBuilt: b.yearBuilt || undefined, energyStarScore: b.star || undefined, ghgEmissions: b.ghg || undefined, latitude: b.lat != null ? String(b.lat) : undefined, longitude: b.lon != null ? String(b.lon) : undefined } as PortfolioRecord);
+      onAdded(b.name); setTerm('');
+    } catch { /* the toast in the parent stays quiet; the row simply does not appear */ }
+    setBusy(null);
+  };
+  return (
+    <Panel title="Add a building" note="Search 54,000 buildings in Chicago, New York, Boston, Seattle, Denver and Washington DC">
+      <div className="relative max-w-2xl">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary/35" />
+        <input className={`${inputCls} w-full pl-9`} placeholder={index ? 'Building name, address or ZIP' : 'Loading six cities…'} value={term} onChange={(e) => setTerm(e.target.value)} disabled={!index} aria-label="Search buildings" />
+      </div>
+      {term.trim().length >= 3 && (
+        <ul className="mt-3 max-w-2xl divide-y divide-primary/10 rounded-xl border border-primary/10 bg-white overflow-hidden">
+          {hits.length === 0 ? <li className="px-4 py-3 text-sm text-primary/55">No match. Not every building is in a city's data; <Link to="/small-business" className="underline">use your bills instead</Link>.</li> : hits.map((b) => (
+            <li key={b.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{b.name}</p><p className="text-xs text-primary/50 truncate">{b.address} · {b.cityName} · {num(b.sqft)} sq ft · {b.type}</p></div>
+              {have.has(b.id) ? <Tag tone="public">Saved</Tag> : <SmallBtn onClick={() => add(b)} disabled={busy === b.id}><Plus className="w-3.5 h-3.5" />{busy === b.id ? 'Saving' : 'Save'}</SmallBtn>}
+            </li>))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function SavedTable({ rows, onSelect, compact, onMore, total, reload, setToast }: { rows: { r: PortfolioRecord; b: Building | null }[]; onSelect?: (b: BenchmarkingData) => void; compact?: boolean; onMore?: () => void; total: number; reload: () => void; setToast: (s: string) => void }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [del, setDel] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const navigate = useNavigate();
+  const open = (r: PortfolioRecord, b: Building | null) => {
+    const rec: BenchmarkingData = b ? b.latest : { id: r.buildingId, row_id: r.buildingId, property_name: r.customName || r.propertyName, address: r.address, primary_property_type: r.propertyType || 'Unknown', year_built: '', gross_floor_area_buildings_sq_ft: String(r.sqFt || 0), energy_star_score: r.energyStarScore ? String(r.energyStarScore) : '', site_eui_kbtu_sq_ft: '', source_eui_kbtu_sq_ft: '', total_ghg_emissions_metric_tons_co2e: '' } as BenchmarkingData;
+    onSelect ? onSelect(rec) : navigate(`/building/${r.buildingId}`);
+  };
+  return (
+    <Panel title={compact ? 'Saved buildings' : `Saved buildings (${total})`} note={compact ? undefined : 'Open the dashboard, check the fine under its city\'s law, rename or remove'} right={compact && total > rows.length ? <SmallBtn onClick={onMore}>All {total}</SmallBtn> : undefined}>
+      {rows.length === 0 ? <p className="text-sm text-primary/60">No saved buildings yet. {compact ? <button type="button" className="underline" onClick={onMore}>Add one</button> : 'Search above to add one.'}</p> : (
+        <div className="overflow-x-auto -mx-2"><table className="w-full min-w-[820px] text-sm">
+          <thead><tr className="text-left font-geist-mono text-[10px] uppercase tracking-[0.14em] text-primary/50 border-b border-primary/15">
+            <th className="py-2.5 px-2">Building</th><th className="py-2.5 px-2">City</th><th className="py-2.5 px-2 text-right">ENERGY STAR</th><th className="py-2.5 px-2 text-right">vs peers</th><th className="py-2.5 px-2 text-right">Energy spend</th><th className="py-2.5 px-2"></th></tr></thead>
+          <tbody>{rows.map(({ r, b }) => {
+            const star = b?.star ?? r.energyStarScore ?? null;
+            const nm = r.customName || r.propertyName;
+            return (
+              <tr key={r.id} className="border-b border-primary/10 align-middle">
+                <td className="py-3 px-2">
+                  {editing === r.id ? (
+                    <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); await updatePortfolio(r.id!, { customName: draft.trim() || r.propertyName }).catch(() => setToast('Could not rename.')); setEditing(null); reload(); }}>
+                      <input autoFocus className={`${inputCls} h-8`} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Building name" /><button type="submit" className="h-8 px-3 rounded-full text-[12px] font-medium text-white" style={{ background: INK }}>Save</button>
+                    </form>
+                  ) : <><p className="font-medium">{nm}</p><p className="text-xs text-primary/45">{r.address}{b ? ` · ${num(b.sqft)} sq ft · ${b.type}` : r.sqFt ? ` · ${num(r.sqFt)} sq ft` : ''}</p></>}
+                </td>
+                <td className="py-3 px-2">{b ? b.cityName : <span className="text-primary/45">Added by hand</span>}</td>
+                <td className="py-3 px-2 text-right">{star ? <span className="inline-flex min-w-[36px] justify-center rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: star >= 75 ? '#E8EEDF' : star >= 50 ? 'rgba(8,46,41,.06)' : '#FFF1E3', color: star >= 75 ? '#355E3B' : star >= 50 ? INK : '#A34B00' }}>{star}</span> : <span className="text-primary/35">·</span>}</td>
+                <td className="py-3 px-2 text-right tabular-nums">{b?.percentile != null ? <span style={{ color: b.percentile >= 60 ? ACCENT : undefined }}>{b.percentile >= 50 ? `Uses more than ${b.percentile}%` : `Better than ${100 - b.percentile}%`}</span> : <span className="text-primary/35">·</span>}</td>
+                <td className="py-3 px-2 text-right tabular-nums">{b?.annualCost ? money(b.annualCost) : <span className="text-primary/35">·</span>}</td>
+                <td className="py-3 px-2"><div className="flex items-center justify-end gap-1.5">
+                  <SmallBtn onClick={() => open(r, b)}>Dashboard</SmallBtn>
+                  {b && <SmallBtn to={`/check?city=${b.city}`}>Fine</SmallBtn>}
+                  <button type="button" aria-label={`Rename ${nm}`} title="Rename" onClick={() => { setEditing(r.id!); setDraft(nm); }} className="w-9 h-9 grid place-items-center rounded-full border border-primary/15 bg-white hover:border-primary/35"><Pencil className="w-3.5 h-3.5" /></button>
+                  {del === r.id ? <button type="button" onClick={async () => { await deletePortfolio(r.id!).catch(() => setToast('Could not remove.')); setDel(null); reload(); }} onBlur={() => setDel(null)} autoFocus className="h-9 px-3 rounded-full text-[12px] font-medium text-white" style={{ background: '#C9584A' }}>Remove?</button>
+                    : <button type="button" aria-label={`Remove ${nm}`} title="Remove" onClick={() => setDel(r.id!)} className="w-9 h-9 grid place-items-center rounded-full border border-primary/15 bg-white hover:border-[#C9584A] hover:text-[#C9584A]"><Trash2 className="w-3.5 h-3.5" /></button>}
+                </div></td>
+              </tr>);
+          })}</tbody></table></div>
+      )}
+    </Panel>
+  );
+}
